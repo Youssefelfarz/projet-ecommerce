@@ -17,6 +17,8 @@ class AddProduct extends StatelessWidget {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Produit ajouté (test)')),
             );
+            // NOUVEAU : on renvoie le produit à la liste, puis on revient
+            Navigator.pop(context, data);
           },
         ),
       ),

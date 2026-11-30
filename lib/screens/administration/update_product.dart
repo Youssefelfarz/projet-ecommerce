@@ -20,6 +20,8 @@ class UpdateProduct extends StatelessWidget {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Produit modifié (test)')),
             );
+            // NOUVEAU : on renvoie le produit modifié à la liste, puis on revient
+            Navigator.pop(context, data);
           },
         ),
       ),
