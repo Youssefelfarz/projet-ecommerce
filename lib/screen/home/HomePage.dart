@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 const Color beige = Color(0xFFFBF4F1);
-const Color lavender = Color(0xFFE9DFF0);
-const Color purple = Color(0xFF76558D);
+const Color purple = Color(0xFF493653);
 const Color darkPurple = Color(0xFF493653);
+const Color buttonPurple = Color(0xFF5E2750);
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -14,7 +14,7 @@ class HomePage extends StatelessWidget {
       backgroundColor: beige,
 
       appBar: AppBar(
-        backgroundColor: lavender,
+        backgroundColor: beige,
         foregroundColor: darkPurple,
         elevation: 0,
 
@@ -62,7 +62,7 @@ class HomePage extends StatelessWidget {
               padding: const EdgeInsets.all(20),
 
               decoration: BoxDecoration(
-                color: lavender,
+                color: buttonPurple,
                 borderRadius: BorderRadius.circular(20),
               ),
 
@@ -75,7 +75,7 @@ class HomePage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: darkPurple,
+                      color: Colors.white,
                     ),
                   ),
 
@@ -83,7 +83,7 @@ class HomePage extends StatelessWidget {
 
                   Text(
                     'Find something you love.',
-                    style: TextStyle(color: darkPurple),
+                    style: TextStyle(color: Colors.white),
                   ),
                 ],
               ),
@@ -110,9 +110,9 @@ class HomePage extends StatelessWidget {
 
                 children: [
                   categoryItem('All'),
-                  categoryItem('Clothes'),
-                  categoryItem('Shoes'),
-                  categoryItem('Accessories'),
+                  categoryItem('T-shirts'),
+                  categoryItem('Mugs'),
+                  categoryItem('Bags'),
                 ],
               ),
             ),
@@ -161,7 +161,7 @@ class HomePage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
 
       decoration: BoxDecoration(
-        color: lavender,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
       ),
 
@@ -197,7 +197,7 @@ class HomePage extends StatelessWidget {
               child: const Icon(
                 Icons.image_outlined,
                 size: 45,
-                color: lavender,
+                color: darkPurple,
               ),
             ),
           ),
@@ -216,7 +216,10 @@ class HomePage extends StatelessWidget {
 
             child: Text(
               'Price',
-              style: TextStyle(color: purple, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: buttonPurple,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
