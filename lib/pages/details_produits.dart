@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
+
 import '../models/produit.dart';
 
 class DetailsProduits extends StatefulWidget {
@@ -25,7 +26,6 @@ class _DetailsProduits extends State<DetailsProduits> {
   String? tailleChoisie;
 
   final messageController = TextEditingController();
-  final ImagePicker picker = ImagePicker();
 
   XFile? imageChoisie;
   Uint8List? imageBytes;
@@ -34,42 +34,63 @@ class _DetailsProduits extends State<DetailsProduits> {
   void initState() {
     super.initState();
 
-    couleurChoisie = widget.produit.couleurs.isNotEmpty
-        ? widget.produit.couleurs.first
-        : null;
+    if (widget.produit.couleurs.isNotEmpty) {
+      couleurChoisie = widget.produit.couleurs.first;
 
-    tailleChoisie = widget.produit.tailles.isNotEmpty
-        ? widget.produit.tailles.first
-        : null;
+      if (widget.produit.couleurs.contains("Noir")) {
+        couleurChoisie = "Noir";
+      }
+    }
+
+    if (widget.produit.tailles.isNotEmpty) {
+      tailleChoisie = widget.produit.tailles.first;
+    }
+  }
+
+  String imageSelonCouleur() {
+    if (couleurChoisie == null) {
+      return widget.produit.image;
+    }
+
+    String couleur = couleurChoisie!.replaceAll(" ", "_").replaceAll("é", "e");
+
+    if (widget.produit.categorie == "Mugs") {
+      return "assets/images/Mug_$couleur.webp";
+    }
+
+    if (widget.produit.categorie == "Sacs") {
+      return "assets/images/Sac_$couleur.webp";
+    }
+
+    return widget.produit.image;
   }
 
   Future<void> choisirImage() async {
-    try {
-      final XFile? image = await picker.pickImage(
-        source: ImageSource.gallery,
-      );
+    final ImagePicker picker = ImagePicker();
 
-      if (image == null) return;
+    final XFile? fichier = await picker.pickImage(
+      source: ImageSource.gallery,
+    );
 
-      final bytes = await image.readAsBytes();
+    if (fichier != null) {
+      final bytes = await fichier.readAsBytes();
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       if (bytes.length > 5 * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("L'image ne doit pas dépasser 5 Mo."),
+            content: Text("Image trop grande (maximum 5 Mo)."),
           ),
         );
         return;
       }
 
-      final nom = image.name.toLowerCase();
+      final extension = fichier.name.split('.').last.toLowerCase();
 
-      if (!nom.endsWith(".jpg") &&
-          !nom.endsWith(".jpeg") &&
-          !nom.endsWith(".png") &&
-          !nom.endsWith(".webp")) {
+      if (!["jpg", "jpeg", "png", "webp"].contains(extension)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("Choisissez une image JPG, PNG ou WEBP."),
@@ -79,59 +100,36 @@ class _DetailsProduits extends State<DetailsProduits> {
       }
 
       setState(() {
-        imageChoisie = image;
+        imageChoisie = fichier;
         imageBytes = bytes;
       });
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Impossible de sélectionner cette image."),
-        ),
-      );
     }
-  }
-
-  void supprimerImage() {
-    setState(() {
-      imageChoisie = null;
-      imageBytes = null;
-    });
   }
 
   void ajouterAuPanier() {
-    if (imageChoisie == null && messageController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            "Ajoutez une photo ou un message pour personnaliser le produit.",
-          ),
-        ),
-      );
+    if (couleurChoisie == null &&
+        widget.produit.couleurs.isNotEmpty) {
       return;
     }
 
-    // Préparation des informations à envoyer au panier.
-    // Le panier réel sera connecté avec ton coéquipier.
-    final personnalisation = {
-      "produitId": widget.produit.id,
-      "nom": widget.produit.nom,
-      "prixUnitaire": widget.produit.prix,
-      "couleur": couleurChoisie,
-      "taille": tailleChoisie,
-      "quantite": quantite,
-      "message": messageController.text.trim(),
-      "imageNom": imageChoisie?.name,
-      "prixTotal": quantite * widget.produit.prix,
-    };
+    if (tailleChoisie == null &&
+        widget.produit.tailles.isNotEmpty) {
+      return;
+    }
 
-    debugPrint(personnalisation.toString());
+    // À connecter au vrai panier de votre équipe.
+    debugPrint("Produit : ${widget.produit.nom}");
+    debugPrint("Couleur : $couleurChoisie");
+    debugPrint("Taille : $tailleChoisie");
+    debugPrint("Quantité : $quantite");
+    debugPrint("Message : ${messageController.text}");
+    debugPrint("Image : ${imageChoisie?.name}");
+    debugPrint("Total : ${widget.produit.prix * quantite} DH");
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          "Personnalisation prête ! Connexion au panier à venir.",
+          "Personnalisation prête ! Connexion au panier à faire.",
         ),
       ),
     );
@@ -145,6 +143,8 @@ class _DetailsProduits extends State<DetailsProduits> {
 
   @override
   Widget build(BuildContext context) {
+    int total = widget.produit.prix * quantite;
+
     return Scaffold(
       backgroundColor: Color(0xFFFDF8F4),
 
@@ -154,350 +154,274 @@ class _DetailsProduits extends State<DetailsProduits> {
       ),
 
       body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.all(20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 900),
 
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 1100),
+            child: Padding(
+              padding: EdgeInsets.all(20),
 
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  bool grandEcran = constraints.maxWidth > 700;
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 350,
+                      height: 300,
+                      padding: EdgeInsets.all(15),
 
-                  Widget partieImage = Column(
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        height: grandEcran ? 400 : 280,
-                        padding: EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
 
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(15),
-                        ),
+                      child: Image.asset(
+                        imageSelonCouleur(),
+                        fit: BoxFit.contain,
 
-                        child: Image.asset(
-                          widget.produit.image,
-                          fit: BoxFit.contain,
-
-                          errorBuilder: (context, error, stackTrace) {
-                            return Center(
-                              child: Icon(
-                                Icons.image_outlined,
-                                size: 80,
-                                color: Colors.grey,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.image_not_supported,
+                                size: 60,
                               ),
-                            );
-                          },
-                        ),
-                      ),
-
-                      SizedBox(height: 20),
-
-                      if (imageBytes != null) ...[
-                        Text(
-                          "Votre design sélectionné",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-
-                        SizedBox(height: 10),
-
-                        Container(
-                          width: 220,
-                          height: 220,
-                          padding: EdgeInsets.all(10),
-
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-
-                          child: Image.memory(
-                            imageBytes!,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-
-                        TextButton.icon(
-                          onPressed: supprimerImage,
-                          icon: Icon(Icons.delete_outline),
-                          label: Text("Supprimer l'image"),
-                        ),
-                      ],
-                    ],
-                  );
-
-                  Widget partiePersonnalisation = Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.produit.nom,
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      SizedBox(height: 10),
-
-                      Text(
-                        "${widget.produit.prix} DH",
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.purple,
-                        ),
-                      ),
-
-                      SizedBox(height: 10),
-
-                      Text(widget.produit.description),
-
-                      SizedBox(height: 25),
-
-                      if (widget.produit.couleurs.isNotEmpty) ...[
-                        Text(
-                          "Choisissez une couleur :",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-
-                        DropdownButton<String>(
-                          value: couleurChoisie,
-                          isExpanded: true,
-
-                          items: widget.produit.couleurs.map((couleur) {
-                            return DropdownMenuItem<String>(
-                              value: couleur,
-                              child: Text(couleur),
-                            );
-                          }).toList(),
-
-                          onChanged: (valeur) {
-                            setState(() {
-                              couleurChoisie = valeur;
-                            });
-                          },
-                        ),
-
-                        SizedBox(height: 20),
-                      ],
-
-                      if (widget.produit.tailles.isNotEmpty) ...[
-                        Text(
-                          "Choisissez une taille :",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-
-                        DropdownButton<String>(
-                          value: tailleChoisie,
-                          isExpanded: true,
-
-                          items: widget.produit.tailles.map((taille) {
-                            return DropdownMenuItem<String>(
-                              value: taille,
-                              child: Text(taille),
-                            );
-                          }).toList(),
-
-                          onChanged: (valeur) {
-                            setState(() {
-                              tailleChoisie = valeur;
-                            });
-                          },
-                        ),
-
-                        SizedBox(height: 20),
-                      ],
-
-                      Text(
-                        "Ajoutez votre photo ou design :",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      SizedBox(height: 10),
-
-                      ElevatedButton.icon(
-                        onPressed: choisirImage,
-                        icon: Icon(Icons.upload_file),
-                        label: Text("Choisir une image"),
-                      ),
-
-                      if (imageChoisie != null)
-                        Padding(
-                          padding: EdgeInsets.only(top: 10),
-                          child: Text(
-                            "Image : ${imageChoisie!.name}",
-                          ),
-                        ),
-
-                      SizedBox(height: 20),
-
-                      Text(
-                        "Ajoutez un message personnalisé :",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      SizedBox(height: 10),
-
-                      TextField(
-                        controller: messageController,
-                        maxLength: 50,
-
-                        onChanged: (valeur) {
-                          setState(() {});
+                              Text("Image introuvable"),
+                            ],
+                          );
                         },
+                      ),
+                    ),
+                  ),
 
-                        decoration: InputDecoration(
-                          labelText: "Votre message",
-                          hintText: "Ex : Best Friends Forever",
-                          border: OutlineInputBorder(),
-                        ),
+                  SizedBox(height: 25),
+
+                  Text(
+                    widget.produit.nom,
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  SizedBox(height: 10),
+
+                  Text(
+                    widget.produit.description,
+                    style: TextStyle(fontSize: 16),
+                  ),
+
+                  SizedBox(height: 15),
+
+                  Text(
+                    "${widget.produit.prix} DH",
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.purple,
+                    ),
+                  ),
+
+                  SizedBox(height: 25),
+
+                  if (widget.produit.couleurs.isNotEmpty) ...[
+                    Text(
+                      "Choisissez une couleur",
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    SizedBox(height: 10),
+
+                    DropdownButtonFormField<String>(
+                      initialValue: couleurChoisie,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(),
                       ),
 
-                      SizedBox(height: 20),
+                      items: widget.produit.couleurs.map((couleur) {
+                        return DropdownMenuItem<String>(
+                          value: couleur,
+                          child: Text(couleur),
+                        );
+                      }).toList(),
 
-                      Row(
-                        children: [
-                          Text(
-                            "Quantité :",
-                            style: TextStyle(fontSize: 18),
-                          ),
+                      onChanged: (valeur) {
+                        setState(() {
+                          couleurChoisie = valeur;
+                        });
+                      },
+                    ),
 
-                          IconButton(
-                            onPressed: quantite > 1
-                                ? () {
-                                    setState(() {
-                                      quantite--;
-                                    });
-                                  }
-                                : null,
-                            icon: Icon(Icons.remove_circle_outline),
-                          ),
+                    SizedBox(height: 20),
+                  ],
 
-                          Text(
-                            "$quantite",
-                            style: TextStyle(fontSize: 18),
-                          ),
+                  if (widget.produit.tailles.isNotEmpty) ...[
+                    Text(
+                      "Choisissez une taille",
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
 
-                          IconButton(
-                            onPressed: () {
-                              setState(() {
-                                quantite++;
-                              });
-                            },
-                            icon: Icon(Icons.add_circle_outline),
-                          ),
-                        ],
+                    SizedBox(height: 10),
+
+                    DropdownButtonFormField<String>(
+                      initialValue: tailleChoisie,
+
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(),
                       ),
 
-                      SizedBox(height: 20),
+                      items: widget.produit.tailles.map((taille) {
+                        return DropdownMenuItem<String>(
+                          value: taille,
+                          child: Text(taille),
+                        );
+                      }).toList(),
 
-                      Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.all(20),
+                      onChanged: (valeur) {
+                        setState(() {
+                          tailleChoisie = valeur;
+                        });
+                      },
+                    ),
 
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                    SizedBox(height: 20),
+                  ],
 
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "Résumé de personnalisation",
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                  Text(
+                    "Quantité",
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
 
-                            SizedBox(height: 15),
-
-                            Text("Produit : ${widget.produit.nom}"),
-
-                            if (couleurChoisie != null)
-                              Text("Couleur : $couleurChoisie"),
-
-                            if (tailleChoisie != null)
-                              Text("Taille : $tailleChoisie"),
-
-                            Text("Quantité : $quantite"),
-
-                            Text(
-                              "Photo : ${imageChoisie?.name ?? 'Aucune'}",
-                            ),
-
-                            Text(
-                              "Message : ${messageController.text.trim().isEmpty ? 'Aucun' : messageController.text}",
-                            ),
-
-                            Divider(height: 30),
-
-                            Text(
-                              "Prix total : ${quantite * widget.produit.prix} DH",
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.purple,
-                              ),
-                            ),
-                          ],
-                        ),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(Icons.remove),
+                        onPressed: () {
+                          if (quantite > 1) {
+                            setState(() {
+                              quantite--;
+                            });
+                          }
+                        },
                       ),
 
-                      SizedBox(height: 25),
-
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-
-                        child: ElevatedButton.icon(
-                          onPressed: ajouterAuPanier,
-                          icon: Icon(Icons.shopping_cart),
-                          label: Text("Ajouter au panier"),
-                        ),
+                      Text(
+                        "$quantite",
+                        style: TextStyle(fontSize: 18),
                       ),
 
-                      SizedBox(height: 20),
+                      IconButton(
+                        icon: Icon(Icons.add),
+                        onPressed: () {
+                          setState(() {
+                            quantite++;
+                          });
+                        },
+                      ),
                     ],
-                  );
+                  ),
 
-                  if (grandEcran) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: partieImage),
-                        SizedBox(width: 40),
-                        Expanded(child: partiePersonnalisation),
-                      ],
-                    );
-                  } else {
-                    return Column(
-                      children: [
-                        partieImage,
-                        SizedBox(height: 30),
-                        partiePersonnalisation,
-                      ],
-                    );
-                  }
-                },
+                  SizedBox(height: 20),
+
+                  Text(
+                    "Message personnalisé",
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  SizedBox(height: 10),
+
+                  TextField(
+                    controller: messageController,
+                    maxLines: 3,
+
+                    decoration: InputDecoration(
+                      hintText: "Écrivez votre message...",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+
+                  SizedBox(height: 20),
+
+                  Text(
+                    "Ajoutez votre photo ou design",
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  SizedBox(height: 10),
+
+                  ElevatedButton.icon(
+                    onPressed: choisirImage,
+                    icon: Icon(Icons.upload),
+                    label: Text("Choisir une image"),
+                  ),
+
+                  if (imageBytes != null) ...[
+                    SizedBox(height: 15),
+
+                    Image.memory(
+                      imageBytes!,
+                      height: 160,
+                      fit: BoxFit.contain,
+                    ),
+
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          imageChoisie = null;
+                          imageBytes = null;
+                        });
+                      },
+                      child: Text("Supprimer l'image"),
+                    ),
+                  ],
+
+                  SizedBox(height: 25),
+
+                  Divider(),
+
+                  Text(
+                    "Total : $total DH",
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  SizedBox(height: 20),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: ajouterAuPanier,
+
+                      icon: Icon(Icons.shopping_cart),
+
+                      label: Text("Ajouter au panier"),
+
+                      style: ElevatedButton.styleFrom(
+                        padding: EdgeInsets.all(16),
+                        backgroundColor: Colors.deepPurple,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
