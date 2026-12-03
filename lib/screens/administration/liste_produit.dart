@@ -2,7 +2,44 @@ import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import 'add_product.dart';
 import 'update_product.dart';
-import 'form_product.dart' show aubergine, couleursProduit;
+import 'form_product.dart' show aubergine, couleursProduit, nomCategorie;
+
+const String _dossierImages = 'assets/images/produits/';
+
+Map<String, dynamic> _tshirt(String coupe, String fichier, double prix) => {
+      'nom': 'T-shirt $coupe',
+      'prix': prix,
+      'stock': 30,
+      'description': '',
+      'categorie': 'T-shirts',
+      'coupe': coupe,
+      'couleur': null,
+      'couleurs': <String>['Noir', 'Lavande', 'Vert sauge', 'Rose poudré'],
+      'matiere': 'Coton',
+      'tailles': <String>['S', 'M', 'L', 'XL'],
+      'disponible': true,
+      'image': null,
+      'imageAsset': '$_dossierImages$fichier',
+    };
+
+// Mug ou Sac : un produit par couleur (nom = catégorie + couleur)
+Map<String, dynamic> _accessoire(String categorie, String couleur,
+        String fichier, double prix, String matiere) =>
+    {
+      'nom': '${nomCategorie[categorie]} $couleur',
+      'prix': prix,
+      'stock': 20,
+      'description': '',
+      'categorie': categorie,
+      'coupe': null,
+      'couleur': couleur,
+      'couleurs': <String>[],
+      'matiere': matiere,
+      'tailles': <String>[],
+      'disponible': true,
+      'image': null,
+      'imageAsset': '$_dossierImages$fichier',
+    };
 
 class ListeProduits extends StatefulWidget {
   const ListeProduits({super.key});
@@ -17,44 +54,30 @@ class _ListeProduitsState extends State<ListeProduits> {
   String _filtre = 'Tout';
 
   // TODO: remplacer par la vraie source de données (à décider avec l'équipe).
-  // Pour l'instant : quelques produits de test gardés en mémoire.
-  final List<Map<String, dynamic>> _produits = [
-    {
-      'nom': 'T-shirt Small, Medium, Large',
-      'prix': 99.0,
-      'stock': 40,
-      'description': '',
-      'categorie': 'T-shirts',
-      'couleurs': <String>['Noir', 'Blanc', 'Rose'],
-      'matiere': 'Coton',
-      'tailles': <String>['S', 'M', 'L'],
-      'disponible': true,
-      'image': null,
-    },
-    {
-      'nom': 'Mug',
-      'prix': 49.0,
-      'stock': 25,
-      'description': '',
-      'categorie': 'Mugs',
-      'couleurs': <String>['Blanc', 'Bleu'],
-      'matiere': 'Verre',
-      'tailles': <String>[],
-      'disponible': true,
-      'image': null,
-    },
-    {
-      'nom': 'Sac Medium, Large',
-      'prix': 149.0,
-      'stock': 0,
-      'description': '',
-      'categorie': 'Sacs',
-      'couleurs': <String>['Beige', 'Noir'],
-      'matiere': 'Toile',
-      'tailles': <String>['M', 'L'],
-      'disponible': false,
-      'image': null,
-    },
+    final List<Map<String, dynamic>> _produits = [
+    // T-shirts (un par coupe)
+    _tshirt('Classique', 'T-shirt_classique.png', 99),
+    _tshirt('Oversize', 'T-shirt_oversize.png', 119),
+    _tshirt('Manches longues', 'T-shirt_manches_longues.png', 129),
+    _tshirt('Ajusté', 'T-shirt_ajuste.png', 99),
+
+    _accessoire('Mugs', 'Noir', 'Mug_Noir.webp', 49, 'Verre'),
+    _accessoire('Mugs', 'Marron chocolat', 'Mug_Marron_chocolat.webp', 49, 'Verre'),
+    _accessoire('Mugs', 'Bleu marine', 'Mug_Bleu_marine.webp', 49, 'Verre'),
+    _accessoire('Mugs', 'Vert sapin', 'Mug_Vert_sapin.webp', 49, 'Verre'),
+    _accessoire('Mugs', 'Rose poudré', 'Mug_Rose_poudre.webp', 49, 'Verre'),
+    _accessoire('Mugs', 'Lavande', 'Mug_Lavande.webp', 49, 'Verre'),
+    _accessoire('Mugs', 'Bleu ciel', 'Mug_Bleu_ciel.webp', 49, 'Verre'),
+    _accessoire('Mugs', 'Vert sauge', 'Mug_Vert_sauge.webp', 49, 'Verre'),
+
+    _accessoire('Sacs', 'Noir', 'Sac_Noir.webp', 149, 'Toile'),
+    _accessoire('Sacs', 'Marron chocolat', 'Sac_Marron_chocolat.webp', 149, 'Toile'),
+    _accessoire('Sacs', 'Bleu marine', 'Sac_Bleu_marine.webp', 149, 'Toile'),
+    _accessoire('Sacs', 'Vert sapin', 'Sac_Vert_sapin.webp', 149, 'Toile'),
+    _accessoire('Sacs', 'Rose poudré', 'Sac_Rose_poudre.webp', 149, 'Toile'),
+    _accessoire('Sacs', 'Lavande', 'Sac_Lavande.webp', 149, 'Toile'),
+    _accessoire('Sacs', 'Bleu ciel', 'Sac_Bleu_ciel.webp', 149, 'Toile'),
+    _accessoire('Sacs', 'Vert sauge', 'Sac_Vert_sauge.webp', 149, 'Toile'),
   ];
 
   List<Map<String, dynamic>> get _visibles => _produits
@@ -104,16 +127,38 @@ class _ListeProduitsState extends State<ListeProduits> {
     setState(() => _produits.remove(produit));
   }
 
+  // Photo du produit : photo choisie > image du dossier assets > icône
+  Widget _photo(Map<String, dynamic> p) {
+    const icone = Icon(Icons.image_outlined, color: aubergine);
+    final bytes = p['image'] as Uint8List?;
+    final asset = p['imageAsset'] as String?;
+
+    if (bytes != null) return Image.memory(bytes, fit: BoxFit.cover);
+    if (asset != null) {
+      return Image.asset(
+        asset,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stack) => icone,
+      );
+    }
+    return icone;
+  }
+
   Widget _carte(Map<String, dynamic> p) {
     const gras = TextStyle(fontWeight: FontWeight.bold, fontSize: 16);
     const gris = TextStyle(color: Colors.grey);
 
-    final image = p['image'] as Uint8List?;
     final tailles = List<String>.from(p['tailles'] ?? []);
-    final couleurs = List<String>.from(p['couleurs'] ?? []);
     final estMug = p['categorie'] == 'Mugs';
     final dispo = p['disponible'] == true;
     final prix = (p['prix'] as num?)?.toDouble() ?? 0;
+
+    // T-shirts : plusieurs couleurs au choix du client ; Mugs/Sacs : une seule
+    final couleurs = List<String>.from(p['couleurs'] ?? []);
+    final unique = p['couleur'] as String?;
+    final pastilles = couleurs.isNotEmpty
+        ? couleurs
+        : (unique != null ? [unique] : <String>[]);
 
     return InkWell(
       onTap: () => _modifier(p),
@@ -141,9 +186,7 @@ class _ListeProduitsState extends State<ListeProduits> {
                 color: aubergine.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: image == null
-                  ? const Icon(Icons.image_outlined, color: aubergine)
-                  : Image.memory(image, fit: BoxFit.cover),
+              child: _photo(p),
             ),
             const SizedBox(width: 12),
 
@@ -152,7 +195,7 @@ class _ListeProduitsState extends State<ListeProduits> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Nom complet = catégorie + tailles (ex : T-shirt S-M-L)
+                  // Nom : T-shirt Oversize, Mug Lavande, Sac Noir...
                   Text(
                     p['nom'] ?? '',
                     style: gras,
@@ -172,12 +215,11 @@ class _ListeProduitsState extends State<ListeProduits> {
                   ),
                   if (tailles.isNotEmpty)
                     Text('Tailles : ${tailles.join(', ')}', style: gris),
-                  // Couleurs au choix du client
-                  if (couleurs.isNotEmpty) ...[
+                  if (pastilles.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 6,
-                      children: couleurs
+                      children: pastilles
                           .map((c) => Container(
                                 width: 14,
                                 height: 14,

@@ -4,32 +4,29 @@ import 'package:image_picker/image_picker.dart';
 
 const aubergine = Color(0xFF5E2750);
 
-// Couleurs proposées à l'admin (une couleur = un produit).
-// Public : la liste des produits les réutilise pour afficher la pastille.
 const Map<String, Color> couleursProduit = {
   'Noir': Color(0xFF212121),
-  'Blanc': Color(0xFFFFFFFF),
-  'Rose': Color(0xFFF4A6C0),
-  'Bleu': Color(0xFF42A5F5),
-  'Rouge': Color(0xFFE53935),
-  'Vert': Color(0xFF66BB6A),
-  'Beige': Color(0xFFE8D8C3),
-  'Mauve': Color(0xFF9575CD),
+  'Marron chocolat': Color(0xFF4E2F22),
+  'Bleu marine': Color(0xFF1F2A44),
+  'Vert sapin': Color(0xFF1E4D3A),
+  'Rose poudré': Color(0xFFE8B4BC),
+  'Lavande': Color(0xFFB9A6D9),
+  'Bleu ciel': Color(0xFF87CEEB),
+  'Vert sauge': Color(0xFF9CAF88),
 };
+
+const List<String> coupesTshirt = [
+  'Classique',
+  'Oversize',
+  'Manches longues',
+  'Ajusté',
+];
 
 // Nom au singulier de chaque catégorie, pour composer le nom du produit
 const Map<String, String> nomCategorie = {
   'T-shirts': 'T-shirt',
   'Mugs': 'Mug',
   'Sacs': 'Sac',
-};
-
-// Nom complet de chaque taille, utilisé dans le nom du produit
-const Map<String, String> nomTaille = {
-  'S': 'Small',
-  'M': 'Medium',
-  'L': 'Large',
-  'XL': 'Extra Large',
 };
 
 class Formulaire extends StatefulWidget {
@@ -61,11 +58,16 @@ class _FormulaireState extends State<Formulaire>{
   'Sacs',
 ];
 
-// MODIFIÉ : la couleur est maintenant un CHOIX DU CLIENT (comme le texte et
-// l'image). L'admin coche les couleurs disponibles pour ce produit.
+bool get _estTshirt => _categorie == 'T-shirts';
+
+// T-shirts : la coupe (Classique, Oversize...) et les couleurs au choix du client
+String? _coupe;
 final Set<String> _couleurs = {};
 
-// NOUVEAU : matière selon la catégorie
+// Mugs et Sacs : une seule couleur par produit (pas de choix pour le client)
+String? _couleur;
+
+// Matière selon la catégorie
 // (tissu pour T-shirts et Sacs, plastique ou verre pour les Mugs)
 static const Map<String, List<String>> _matieres = {
   'T-shirts': ['Coton', 'Polyester', 'Lin', 'Coton-polyester'],
@@ -74,34 +76,28 @@ static const Map<String, List<String>> _matieres = {
 };
 String? _matiere;
 
-// MODIFIÉ : les tailles existent pour T-shirts ET Sacs (pas pour les Mugs)
+// MODIFIÉ : les tailles ne concernent plus que les T-shirts
 static const List<String> _toutesTailles = ['S', 'M', 'L', 'XL'];
-static const Set<String> _categoriesAvecTaille = {'T-shirts', 'Sacs'};
 final Set<String> _tailles = {};
-bool get _avecTaille => _categoriesAvecTaille.contains(_categorie);
 
-// Tailles cochées, en abrégé et dans l'ordre (ex : "S-M-L")
+// Tailles cochées, en abrégé (ex : "S-M-L")
 String get _taillesCourtes =>
-    _avecTaille ? _toutesTailles.where(_tailles.contains).join('-') : '';
+    _estTshirt ? _toutesTailles.where(_tailles.contains).join('-') : '';
 
-// Tailles cochées avec leur nom complet (ex : "Small, Medium, Large")
-String get _taillesLongues => _avecTaille
-    ? _toutesTailles
-        .where(_tailles.contains)
-        .map((t) => nomTaille[t] ?? t)
-        .join(', ')
-    : '';
-
-// MODIFIÉ : nom composé automatiquement = nom de la catégorie + nom complet
-// des tailles (ex : "T-shirt Small, Medium, Large")
+// MODIFIÉ : nom composé automatiquement
+//  - T-shirt : "T-shirt" + coupe          (ex : "T-shirt Oversize")
+//  - Mug, Sac : catégorie + couleur       (ex : "Mug Lavande")
 String? get _nomAuto {
   final c = _categorie;
   if (c == null) return null;
   final base = nomCategorie[c] ?? c;
-  return _taillesLongues.isEmpty ? base : '$base $_taillesLongues';
+  final suite = _estTshirt ? _coupe : _couleur;
+  return suite == null ? base : '$base $suite';
 }
 
-Uint8List? _imageBytes;          
+Uint8List? _imageBytes;
+// NOUVEAU : image du produit prise dans le dossier assets du projet
+String? _imageAsset;
 final ImagePicker _picker = ImagePicker();
 
 Future<void> _choisirImage() async {
@@ -116,7 +112,10 @@ Future<void> _choisirImage() async {
 bool _disponible = true;
 
 void _supprimerImage() {
-  setState(() => _imageBytes = null);
+  setState(() {
+    _imageBytes = null;
+    _imageAsset = null;
+  });
 }
 
 void _enregistrer() {
@@ -129,12 +128,19 @@ void _enregistrer() {
     'description': _description.text.trim(),
     'categorie': _categorie,
     'image': _imageBytes,
+    'imageAsset': _imageAsset,
     'disponible': _disponible,
-    'couleurs': couleursProduit.keys.where(_couleurs.contains).toList(),
     'matiere': _matiere,
-    'tailles': _avecTaille
+    // T-shirts uniquement
+    'coupe': _estTshirt ? _coupe : null,
+    'couleurs': _estTshirt
+        ? couleursProduit.keys.where(_couleurs.contains).toList()
+        : <String>[],
+    'tailles': _estTshirt
         ? _toutesTailles.where(_tailles.contains).toList()
         : <String>[],
+    // Mugs et Sacs uniquement
+    'couleur': _estTshirt ? null : _couleur,
   };
 
   widget.onSubmit(produit);
@@ -149,6 +155,9 @@ void initState() {
   _categorie = p?['categorie'];
   _disponible = p?['disponible'] ?? true;
   _imageBytes = p?['image'] as Uint8List?;
+  _imageAsset = p?['imageAsset'];
+  _coupe = p?['coupe'];
+  _couleur = p?['couleur'];
   _couleurs.addAll(List<String>.from(p?['couleurs'] ?? []));
   _matiere = p?['matiere'];
   _tailles.addAll(List<String>.from(p?['tailles'] ?? []));
@@ -168,6 +177,7 @@ Widget _apercu(BuildContext context) {
   final pourcentage = (stock / _stockMax * 100).clamp(0, 100).round();
   final prix = double.tryParse(_prix.text.replaceAll(',', '.'));
   const gras = TextStyle(fontWeight: FontWeight.bold, fontSize: 16);
+  final iconeVide = Icon(Icons.image_outlined, color: couleurs.primary);
 
   return Container(
     padding: const EdgeInsets.all(12),
@@ -189,31 +199,53 @@ Widget _apercu(BuildContext context) {
             color: couleurs.primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: _imageBytes == null
-              ? Icon(Icons.image_outlined, color: couleurs.primary)
-              : Image.memory(_imageBytes!, fit: BoxFit.cover),
+          // MODIFIÉ : photo choisie > image du dossier assets > icône
+          child: _imageBytes != null
+              ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+              : (_imageAsset != null
+                  ? Image.asset(
+                      _imageAsset!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stack) => iconeVide,
+                    )
+                  : iconeVide),
         ),
         const SizedBox(width: 12),
 
-        // Milieu : titre en gras, catégorie (+ pastille de couleur), prix en gras
+        // Milieu : nom en gras, 2e ligne, prix en gras
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Ligne 1 : nom complet (ex : T-shirt Small, Medium, Large)
+              // Ligne 1 : nom complet (ex : T-shirt Oversize, Mug Lavande)
               Text(
                 _nomAuto ?? 'Nom du produit',
                 style: gras,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              // Ligne 2 (à la place de la catégorie) : tailles en abrégé (ex : S-M-L)
-              // ou, pour les Mugs, la matière
-              Text(
-                _avecTaille
-                    ? (_taillesCourtes.isEmpty ? 'Tailles' : _taillesCourtes)
-                    : (_matiere ?? ''),
-                style: const TextStyle(color: Colors.grey),
+              // Ligne 2 : tailles abrégées (T-shirts) ou matière + couleur (Mugs, Sacs)
+              Row(
+                children: [
+                  Text(
+                    _estTshirt
+                        ? (_taillesCourtes.isEmpty ? 'Tailles' : _taillesCourtes)
+                        : (_matiere ?? ''),
+                    style: const TextStyle(color: Colors.grey),
+                  ),
+                  if (!_estTshirt && _couleur != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: couleursProduit[_couleur],
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.grey),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               Text(
                 prix == null ? '0 MAD' : '${prix.toStringAsFixed(2)} MAD',
@@ -247,7 +279,9 @@ Row(
         child: OutlinedButton.icon(
           onPressed: _choisirImage,
           icon: const Icon(Icons.add_photo_alternate_outlined),
-          label: Text(_imageBytes == null ? 'Choisir une photo' : 'Changer la photo'),
+          label: Text((_imageBytes == null && _imageAsset == null)
+              ? 'Choisir une photo'
+              : 'Changer la photo'),
           style: OutlinedButton.styleFrom(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -256,7 +290,7 @@ Row(
         ),
       ),
     ),
-    if (_imageBytes != null) ...[
+    if (_imageBytes != null || _imageAsset != null) ...[
       const SizedBox(width: 10),
       SizedBox(
         height: 56,
@@ -279,8 +313,8 @@ Row(
 ),
 const SizedBox(height: 25),
 
-          // (le champ "Nom du produit" a été retiré : le nom est composé
-          //  automatiquement avec la catégorie et la couleur)
+          // (le champ "Nom du produit" n'existe pas : le nom est composé
+          //  automatiquement, voir _nomAuto)
 
           TextFormField(
             controller: _stock,
@@ -365,8 +399,14 @@ const SizedBox(height: 25),
             onChanged: (valeur) {
             setState(() {
            _categorie = valeur;
-           if (!_avecTaille) _tailles.clear();
-           // NOUVEAU : si la matière choisie n'existe pas dans cette catégorie
+           // On efface ce qui ne concerne pas la nouvelle catégorie
+           if (_estTshirt) {
+             _couleur = null;
+           } else {
+             _coupe = null;
+             _couleurs.clear();
+             _tailles.clear();
+           }
            if (!(_matieres[_categorie] ?? []).contains(_matiere)) {
              _matiere = null;
            }
@@ -376,61 +416,75 @@ const SizedBox(height: 25),
           ),
           SizedBox(height: 25,),
 
-          // MODIFIÉ : couleurs disponibles = choix du client (plusieurs possibles)
-          FormField<Set<String>>(
-            initialValue: _couleurs,
-            validator: (_) =>
-                _couleurs.isEmpty ? 'Choisis au moins une couleur' : null,
-            builder: (state) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Couleurs disponibles (au choix du client)',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          // NOUVEAU : T-shirts -> la coupe
+          if (_estTshirt) ...[
+            DropdownButtonFormField<String>(
+              initialValue: _coupe,
+              decoration: InputDecoration(
+                labelText: 'Coupe',
+                prefixIcon: const Icon(Icons.checkroom_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: couleursProduit.entries
-                      .map((e) => FilterChip(
-                            avatar: CircleAvatar(
-                              backgroundColor: e.value,
-                              child: const SizedBox.shrink(),
-                            ),
-                            label: Text(e.key),
-                            selected: _couleurs.contains(e.key),
-                            selectedColor: aubergine.withValues(alpha: 0.2),
-                            checkmarkColor: aubergine,
-                            onSelected: (choisi) {
-                              setState(() {
-                                if (choisi) {
-                                  _couleurs.add(e.key);
-                                } else {
-                                  _couleurs.remove(e.key);
-                                }
-                              });
-                              state.didChange(_couleurs);
-                            },
-                          ))
-                      .toList(),
-                ),
-                if (state.hasError)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      state.errorText!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-              ],
+              ),
+              items: coupesTshirt
+                  .map((c) => DropdownMenuItem<String>(
+                        value: c,
+                        child: Text(c),
+                      ))
+                  .toList(),
+              onChanged: (valeur) {
+                setState(() {
+                  _coupe = valeur;
+                });
+              },
+              validator: (v) => v == null ? 'Choisis une coupe' : null,
             ),
-          ),
-          SizedBox(height: 25,),
+            SizedBox(height: 25,),
+          ],
 
-          // NOUVEAU : matière (liste différente selon la catégorie)
+          // MODIFIÉ : Mugs et Sacs -> une seule couleur pour le produit
+          if (_categorie != null && !_estTshirt) ...[
+            DropdownButtonFormField<String>(
+              initialValue: _couleur,
+              decoration: InputDecoration(
+                labelText: 'Couleur du produit',
+                prefixIcon: const Icon(Icons.palette_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              items: couleursProduit.entries
+                  .map((e) => DropdownMenuItem<String>(
+                        value: e.key,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 16,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                color: e.value,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.grey),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(e.key),
+                          ],
+                        ),
+                      ))
+                  .toList(),
+              onChanged: (valeur) {
+                setState(() {
+                  _couleur = valeur;
+                });
+              },
+              validator: (v) => v == null ? 'Choisis une couleur' : null,
+            ),
+            SizedBox(height: 25,),
+          ],
+
+          // Matière (liste différente selon la catégorie)
           if (_categorie != null) ...[
             DropdownButtonFormField<String>(
               // la clé force le champ à se reconstruire quand la catégorie change
@@ -463,8 +517,63 @@ const SizedBox(height: 25),
             SizedBox(height: 25,),
           ],
 
-          // Tailles (T-shirts et Sacs)
-          if (_avecTaille) ...[
+          // T-shirts : couleurs au choix du client (plusieurs possibles)
+          if (_estTshirt) ...[
+            FormField<Set<String>>(
+              initialValue: _couleurs,
+              validator: (_) =>
+                  _couleurs.isEmpty ? 'Choisis au moins une couleur' : null,
+              builder: (state) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Couleurs disponibles (au choix du client)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: couleursProduit.entries
+                        .map((e) => FilterChip(
+                              avatar: CircleAvatar(
+                                backgroundColor: e.value,
+                                child: const SizedBox.shrink(),
+                              ),
+                              label: Text(e.key),
+                              selected: _couleurs.contains(e.key),
+                              selectedColor: aubergine.withValues(alpha: 0.2),
+                              checkmarkColor: aubergine,
+                              onSelected: (choisi) {
+                                setState(() {
+                                  if (choisi) {
+                                    _couleurs.add(e.key);
+                                  } else {
+                                    _couleurs.remove(e.key);
+                                  }
+                                });
+                                state.didChange(_couleurs);
+                              },
+                            ))
+                        .toList(),
+                  ),
+                  if (state.hasError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        state.errorText!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(height: 25,),
+
+            // Tailles (T-shirts uniquement)
             FormField<Set<String>>(
               initialValue: _tailles,
               validator: (_) =>
