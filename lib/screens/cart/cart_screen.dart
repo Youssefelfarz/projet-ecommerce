@@ -1,75 +1,88 @@
 import 'package:flutter/material.dart';
 import 'package:projet_ecommerce/models/cart_item.dart';
+import 'package:projet_ecommerce/state/cart_controller.dart';
 
 const String kCurrency = 'MAD';
 
-/// Formats a price the way Yasmine's preview does: "149.00 MAD".
-String formatPrice(double value) => '${value.toStringAsFixed(2)} $kCurrency';
+String formatPrice(double value) =>
+    '${value.toStringAsFixed(2)} $kCurrency';
 
-/// Cart screen. TEMPORARY: the list lives in this widget's own state, so it
-/// is lost when the screen is closed. A shared cart holder comes later, once
-/// the team decides on state management.
+// Cart screen connected to the shared controller.
 class CartScreen extends StatefulWidget {
-  /// Items to display at start (test data for now).
-  final List<CartItem> initialItems;
+  final CartController? controller;
 
-  const CartScreen({super.key, this.initialItems = const []});
+  const CartScreen({
+    super.key,
+    this.controller,
+  });
 
   @override
   State<CartScreen> createState() => _CartScreenState();
 }
 
 class _CartScreenState extends State<CartScreen> {
-  late final List<CartItem> _items;
+  CartController get _cart =>
+      widget.controller ?? CartController.instance;
 
-  @override
-  void initState() {
-    super.initState();
-    // Copy, because initialItems may be a const (unmodifiable) list.
-    _items = List<CartItem>.of(widget.initialItems);
+  List<CartItem> get _items => _cart.items;
+
+  double get _total => _cart.total;
+
+  int get _unitCount => _cart.unitCount;
+
+  void _increase(String lineId) {
+    _cart.increase(lineId);
   }
 
-  double get _total =>
-      _items.fold(0.0, (sum, item) => sum + item.subtotal);
-
-  int get _unitCount =>
-      _items.fold(0, (sum, item) => sum + item.quantity);
-
-  void _increase(int index) {
-    setState(() {
-      _items[index] =
-          _items[index].copyWith(quantity: _items[index].quantity + 1);
-    });
+  void _decrease(String lineId) {
+    _cart.decrease(lineId);
   }
 
-  void _decrease(int index) {
-    if (_items[index].quantity <= 1) return; // removal uses the bin button
-    setState(() {
-      _items[index] =
-          _items[index].copyWith(quantity: _items[index].quantity - 1);
-    });
-  }
+  void _remove(CartItem item) {
+    _cart.remove(item.lineId);
 
-  void _remove(int index) {
-    final name = _items[index].productName;
-    setState(() => _items.removeAt(index));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('"$name" retiré du panier')),
+      SnackBar(
+        content: Text(
+          '"${item.productName}" retiré du panier',
+        ),
+      ),
     );
   }
 
   void _checkout() {
     // Checkout is a later step.
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Passage à la commande : à venir')),
+      const SnackBar(
+        content: Text('Passage à la commande : à venir'),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mon panier')),
-      body: _items.isEmpty ? const _EmptyCart() : _buildCart(context),
+    return ListenableBuilder(
+      listenable: _cart,
+      builder: (context, child) {
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Mon panier'),
+            actions: [
+              if (!_cart.isEmpty)
+                IconButton(
+                  tooltip: 'Vider le panier',
+                  icon: const Icon(
+                    Icons.remove_shopping_cart_outlined,
+                  ),
+                  onPressed: _cart.clear,
+                ),
+            ],
+          ),
+          body: _cart.isEmpty
+              ? const _EmptyCart()
+              : _buildCart(context),
+        );
+      },
     );
   }
 
@@ -85,12 +98,17 @@ class _CartScreenState extends State<CartScreen> {
                 itemCount: _items.length,
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 12),
-                itemBuilder: (context, index) => _CartItemCard(
-                  item: _items[index],
-                  onIncrease: () => _increase(index),
-                  onDecrease: () => _decrease(index),
-                  onRemove: () => _remove(index),
-                ),
+                itemBuilder: (context, index) {
+                  final item = _items[index];
+
+                  return _CartItemCard(
+                    key: ValueKey(item.lineId),
+                    item: item,
+                    onIncrease: () => _increase(item.lineId),
+                    onDecrease: () => _decrease(item.lineId),
+                    onRemove: () => _remove(item),
+                  );
+                },
               ),
             ),
             _buildSummary(context),
@@ -102,12 +120,17 @@ class _CartScreenState extends State<CartScreen> {
 
   Widget _buildSummary(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, -2)),
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 6,
+            offset: Offset(0, -2),
+          ),
         ],
       ),
       child: Column(
@@ -116,7 +139,9 @@ class _CartScreenState extends State<CartScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Total ($_unitCount article${_unitCount > 1 ? 's' : ''})'),
+              Text(
+                'Total ($_unitCount article${_unitCount > 1 ? 's' : ''})',
+              ),
               Text(
                 formatPrice(_total),
                 style: TextStyle(
@@ -151,11 +176,19 @@ class _EmptyCart extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.shopping_cart_outlined,
-              size: 72, color: Colors.grey.shade400),
+          Icon(
+            Icons.shopping_cart_outlined,
+            size: 72,
+            color: Colors.grey.shade400,
+          ),
           const SizedBox(height: 12),
-          const Text('Votre panier est vide',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'Votre panier est vide',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 4),
           const Text('Ajoutez des produits pour commencer.'),
         ],
@@ -171,6 +204,7 @@ class _CartItemCard extends StatelessWidget {
   final VoidCallback onRemove;
 
   const _CartItemCard({
+    super.key,
     required this.item,
     required this.onIncrease,
     required this.onDecrease,
@@ -180,7 +214,11 @@ class _CartItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    const bold = TextStyle(fontWeight: FontWeight.bold, fontSize: 16);
+
+    const bold = TextStyle(
+      fontWeight: FontWeight.bold,
+      fontSize: 16,
+    );
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -188,7 +226,11 @@ class _CartItemCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2)),
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
         ],
       ),
       child: Row(
@@ -203,10 +245,12 @@ class _CartItemCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(item.productName,
-                          style: bold,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        item.productName,
+                        style: bold,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     IconButton(
                       tooltip: 'Retirer',
@@ -215,15 +259,30 @@ class _CartItemCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Text('Taille : ${item.size}  ·  Couleur : ${item.color}'),
+
+                if (item.size != null)
+                  Text('Taille : ${item.size}'),
+
+                if (item.color != null)
+                  Text('Couleur : ${item.color}'),
+
                 if (item.hasPrintText)
-                  Text('Texte à imprimer : "${item.printText!.trim()}"'),
+                  Text(
+                    'Texte à imprimer : "${item.printText!.trim()}"',
+                  ),
+
                 if (item.hasPrintImage)
                   const Text('Image à imprimer : fournie'),
+
                 const SizedBox(height: 4),
-                Text('Prix unitaire : ${formatPrice(item.unitPrice)}',
-                    style: const TextStyle(color: Colors.grey)),
+
+                Text(
+                  'Prix unitaire : ${formatPrice(item.unitPrice)}',
+                  style: const TextStyle(color: Colors.grey),
+                ),
+
                 const SizedBox(height: 8),
+
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -235,20 +294,27 @@ class _CartItemCard extends StatelessWidget {
                       children: [
                         IconButton(
                           tooltip: 'Diminuer',
-                          onPressed: item.quantity > 1 ? onDecrease : null,
-                          icon: const Icon(Icons.remove_circle_outline),
+                          onPressed:
+                              item.quantity > 1 ? onDecrease : null,
+                          icon: const Icon(
+                            Icons.remove_circle_outline,
+                          ),
                         ),
                         Text('${item.quantity}', style: bold),
                         IconButton(
                           tooltip: 'Augmenter',
                           onPressed: onIncrease,
-                          icon: const Icon(Icons.add_circle_outline),
+                          icon: const Icon(
+                            Icons.add_circle_outline,
+                          ),
                         ),
                       ],
                     ),
                     Text(
                       formatPrice(item.subtotal),
-                      style: bold.copyWith(color: colors.primary),
+                      style: bold.copyWith(
+                        color: colors.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -260,8 +326,8 @@ class _CartItemCard extends StatelessWidget {
     );
   }
 
-  /// Provisional thumbnail: we have no product image yet, so we show the
-  /// customer's print image if there is one, otherwise an icon.
+  // Temporary thumbnail until a common product image
+  // representation is established.
   Widget _buildThumbnail(ColorScheme colors) {
     return Container(
       width: 72,
@@ -272,7 +338,10 @@ class _CartItemCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: item.printImage == null
-          ? Icon(Icons.checkroom_outlined, color: colors.primary)
+          ? Icon(
+              Icons.checkroom_outlined,
+              color: colors.primary,
+            )
           : Image.memory(
               item.printImage!,
               fit: BoxFit.cover,
