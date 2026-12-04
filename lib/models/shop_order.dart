@@ -1,7 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:projet_ecommerce/models/cart_item.dart';
 
-// One order can contain several personalized product configurations.
+class OrderStatus {
+  static const String pending = 'En attente';
+  static const String preparing = 'En préparation';
+  static const String shipped = 'Expédiée';
+  static const String delivered = 'Livrée';
+  static const String cancelled = 'Annulée';
+
+  static const List<String> values = [
+    pending,
+    preparing,
+    shipped,
+    delivered,
+    cancelled,
+  ];
+}
+
 @immutable
 class ShopOrder {
   final String id;
@@ -18,7 +33,7 @@ class ShopOrder {
     required this.telephone,
     required this.adresse,
     required this.date,
-    this.statut = 'En attente',
+    this.statut = OrderStatus.pending,
     required List<CartItem> items,
   }) : items = List<CartItem>.unmodifiable(items.map(_snapshot));
 
@@ -26,7 +41,24 @@ class ShopOrder {
 
   int get unitCount => items.fold(0, (sum, item) => sum + item.quantity);
 
-  // Copy the cart data, including image bytes, at order creation.
+  bool get isCancelled => statut == OrderStatus.cancelled;
+
+  bool get isDelivered => statut == OrderStatus.delivered;
+
+  // Preserve all order information when updating the status.
+  ShopOrder copyWith({String? statut}) {
+    return ShopOrder(
+      id: id,
+      client: client,
+      telephone: telephone,
+      adresse: adresse,
+      date: date,
+      statut: statut ?? this.statut,
+      items: items,
+    );
+  }
+
+  // Preserve product and personalization information.
   static CartItem _snapshot(CartItem item) {
     return CartItem(
       lineId: item.lineId,
@@ -39,16 +71,16 @@ class ShopOrder {
       imageAsset: item.imageAsset,
       productImage: item.productImage == null
           ? null
-          : Uint8List.fromList(item.productImage!),
+          : Uint8List.fromList(item.productImage!).asUnmodifiableView(),
       printText: item.printText,
       printImage: item.printImage == null
           ? null
-          : Uint8List.fromList(item.printImage!),
+          : Uint8List.fromList(item.printImage!).asUnmodifiableView(),
       quantity: item.quantity,
     );
   }
 
-  // Proposed shared in-memory format; not yet a JSON/API payload.
+  // Shared order format for future team integration.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -58,25 +90,23 @@ class ShopOrder {
       'date': date,
       'statut': statut,
       'total': total,
-      'lignes': items
-          .map(
-            (item) => <String, dynamic>{
-              'produitId': item.productId,
-              'produit': item.productName,
-              'categorie': item.category,
-              'taille': item.size,
-              'couleur': item.color,
-              'texte': item.printText,
-              // Yasmine's 'image' field is the customer's printing image.
-              'image': item.printImage,
-              'imageAsset': item.imageAsset,
-              'imageProduit': item.productImage,
-              'prix': item.unitPrice,
-              'quantite': item.quantity,
-              'total': item.subtotal,
-            },
-          )
-          .toList(),
+      'quantiteTotale': unitCount,
+      'lignes': items.map((item) {
+        return <String, dynamic>{
+          'produitId': item.productId,
+          'produit': item.productName,
+          'categorie': item.category,
+          'taille': item.size,
+          'couleur': item.color,
+          'texte': item.printText,
+          'image': item.printImage,
+          'imageAsset': item.imageAsset,
+          'imageProduit': item.productImage,
+          'prix': item.unitPrice,
+          'quantite': item.quantity,
+          'total': item.subtotal,
+        };
+      }).toList(),
     };
   }
 }
