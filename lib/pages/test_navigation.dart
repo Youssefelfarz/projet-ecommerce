@@ -4,7 +4,6 @@ import 'details_produits.dart';
 import 'profil_utilisateur.dart';
 import 'historique_commandes.dart';
 import '../models/produit.dart';
-
 class TestNavigation extends StatelessWidget {
   const TestNavigation({super.key});
 
@@ -19,7 +18,16 @@ class TestNavigation extends StatelessWidget {
         description: "T-shirt classique personnalisable",
         prix: 149,
         image: "assets/images/T-shirt_classique.png",
-        couleurs: ["Blanc", "Noir", "Rose"],
+       couleurs: [
+            "Noir",
+            "Blanc",
+            "Rose",
+            "Bleu",
+            "Rouge",
+            "Vert",
+           "Beige",
+           "Mauve",
+           ],
         tailles: ["S", "M", "L", "XL"],
       ),
 
@@ -30,29 +38,40 @@ class TestNavigation extends StatelessWidget {
         description: "T-shirt oversize personnalisable",
         prix: 179,
         image: "assets/images/T-shirt_oversize.png",
-        couleurs: ["Blanc", "Noir", "Rose"],
-        tailles: ["S", "M", "L", "XL"],
-      ),
-
-      Produit(
-        id: 3,
-        nom: "T-shirt ajusté",
-        categorie: "T-shirts",
-        description: "T-shirt ajusté personnalisable",
-        prix: 159,
-        image: "assets/images/T-shirt_ajuste.png",
-        couleurs: [
+       couleurs: [
          "Noir",
          "Blanc",
-         "Rose",
+        "Rose",
          "Bleu",
          "Rouge",
         "Vert",
         "Beige",
-       "Mauve",
-      ],
-        tailles: ["XS", "S", "M", "L"],
+        "Mauve",
+        ],
+        tailles: ["S", "M", "L", "XL"],
       ),
+
+      
+         Produit(
+            id: 1,
+             nom: "T-shirt classique",
+               categorie: "T-shirts",
+           description: "T-shirt classique personnalisable",
+           prix: 149,
+          image: "assets/images/T-shirt_classique.png",
+            couleurs: [
+           "Noir",
+            "Blanc",
+             "Rose",
+            "Bleu",
+             "Rouge",
+             "Vert",
+            "Beige",
+             "Mauve",
+         ],
+  tailles: ["S", "M", "L", "XL"],
+),
+
 
       Produit(
         id: 4,
@@ -61,7 +80,16 @@ class TestNavigation extends StatelessWidget {
         description: "T-shirt manches longues personnalisable",
         prix: 189,
         image: "assets/images/T-shirt_manches_longues.png",
-        couleurs: ["Blanc", "Noir", "Rose"],
+        couleurs: [
+            "Noir",
+            "Blanc",
+            "Rose",
+            "Bleu",
+            "Rouge",
+            "Vert",
+            "Beige",
+            "Mauve",
+       ],
         tailles: ["S", "M", "L", "XL"],
       ),
 
