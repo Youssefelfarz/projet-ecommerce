@@ -6,6 +6,39 @@ const Color darkPurple = Color(0xFF493653);
 const Color buttonPurple = Color(0xFF5E2750);
 
 class HomePage extends StatelessWidget {
+  static const List<String> productImages = [
+    'assets/images/whiteshirt.png',
+    'assets/images/whitemug.png',
+    'assets/images/pinktop.png',
+    'assets/images/bag.png',
+    'assets/images/blackbag.png',
+    'assets/images/blacktshirt.png',
+    'assets/images/longsleeves.png',
+    'assets/images/brownmug.png',
+  ];
+
+  static const List<String> productNames = [
+    'T-shirt classique blanc',
+    'Mug blanc',
+    'T-shirt ajusté rose',
+    'Sac beige',
+    'Sac noir',
+    'T-shirt oversize noir',
+    'T-shirt manches longues blanc',
+    'Mug marron',
+  ];
+
+  static const List<String> productPrices = [
+    '99.00 MAD',
+    '49.00 MAD',
+    '99.00 MAD',
+    '149.00 MAD',
+    '149.00 MAD',
+    '119.00 MAD',
+    '129.00 MAD',
+    '49.00 MAD',
+  ];
+
   const HomePage({super.key});
 
   @override
@@ -135,7 +168,7 @@ class HomePage extends StatelessWidget {
 
               physics: const NeverScrollableScrollPhysics(),
 
-              itemCount: 4,
+              itemCount: productImages.length,
 
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
@@ -145,7 +178,11 @@ class HomePage extends StatelessWidget {
               ),
 
               itemBuilder: (context, index) {
-                return productCard();
+                return productCard(
+                  productImages[index],
+                  productNames[index],
+                  productPrices[index],
+                );
               },
             ),
           ],
@@ -172,7 +209,7 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget productCard() {
+  Widget productCard(String imagePath, String productName, String price) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -194,29 +231,37 @@ class HomePage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
 
-              child: const Icon(
-                Icons.image_outlined,
-                size: 45,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+
+                child: Image.asset(
+                  imagePath,
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+
+            child: Text(
+              productName,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
                 color: darkPurple,
               ),
             ),
           ),
 
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10),
+          Padding(
+            padding: const EdgeInsets.all(10),
 
             child: Text(
-              'Product name',
-              style: TextStyle(fontWeight: FontWeight.bold, color: darkPurple),
-            ),
-          ),
-
-          const Padding(
-            padding: EdgeInsets.all(10),
-
-            child: Text(
-              'Price',
-              style: TextStyle(
+              price,
+              style: const TextStyle(
                 color: buttonPurple,
                 fontWeight: FontWeight.w600,
               ),
