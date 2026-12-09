@@ -41,7 +41,16 @@ class TestNavigation extends StatelessWidget {
         description: "T-shirt ajusté personnalisable",
         prix: 159,
         image: "assets/images/T-shirt_ajuste.png",
-        couleurs: ["Blanc", "Noir", "Rose"],
+        couleurs: [
+         "Noir",
+         "Blanc",
+         "Rose",
+         "Bleu",
+         "Rouge",
+        "Vert",
+        "Beige",
+       "Mauve",
+      ],
         tailles: ["XS", "S", "M", "L"],
       ),
 
