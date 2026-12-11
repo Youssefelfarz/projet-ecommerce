@@ -1,3 +1,4 @@
+import 'historique_commandes.dart';
 
 import 'package:flutter/material.dart';
 
@@ -22,9 +23,7 @@ class _ProfilUtilisateur extends State<ProfilUtilisateur> {
     if (nomController.text.trim().isEmpty ||
         emailController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Veuillez remplir votre nom et votre email."),
-        ),
+        SnackBar(content: Text("Veuillez remplir votre nom et votre email.")),
       );
       return;
     }
@@ -34,9 +33,7 @@ class _ProfilUtilisateur extends State<ProfilUtilisateur> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Modifications enregistrées temporairement !"),
-      ),
+      SnackBar(content: Text("Modifications enregistrées temporairement !")),
     );
   }
 
@@ -93,9 +90,7 @@ class _ProfilUtilisateur extends State<ProfilUtilisateur> {
                           ),
                         ),
 
-                        Text(
-                          "Gérez vos informations personnelles",
-                        ),
+                        Text("Gérez vos informations personnelles"),
                       ],
                     ),
                   ),
@@ -189,11 +184,7 @@ class _ProfilUtilisateur extends State<ProfilUtilisateur> {
                               }
                             },
 
-                            icon: Icon(
-                              modification
-                                  ? Icons.save
-                                  : Icons.edit,
-                            ),
+                            icon: Icon(modification ? Icons.save : Icons.edit),
 
                             label: Text(
                               modification
@@ -206,14 +197,32 @@ class _ProfilUtilisateur extends State<ProfilUtilisateur> {
                     ),
                   ),
 
+                  const SizedBox(height: 20),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const HistoriqueCommandes(),
+                          ),
+                        );
+                      },
+
+                      icon: const Icon(Icons.receipt_long_outlined),
+
+                      label: const Text("Mes commandes"),
+                    ),
+                  ),
                   SizedBox(height: 20),
 
                   Text(
                     "Vos modifications restent locales pour le moment. Elles seront sauvegardées dans PostgreSQL après l'intégration du backend.",
-                    style: TextStyle(
-                      color: Colors.grey.shade700,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
                   ),
                 ],
               ),

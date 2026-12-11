@@ -1,3 +1,4 @@
+import 'package:projet_ecommerce/pages/historique_commandes.dart';
 import 'package:flutter/material.dart';
 import 'package:projet_ecommerce/dev/cart_preview.dart';
 import 'package:projet_ecommerce/models/cart_item.dart';
@@ -153,6 +154,22 @@ class AdminTestPage extends StatelessWidget {
                     },
                     icon: const Icon(Icons.shopping_cart),
                     label: const Text('Tester le parcours client'),
+                  ),
+
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const HistoriqueCommandes(),
+                        ),
+                      );
+                    },
+
+                    icon: const Icon(Icons.receipt_long_outlined),
+
+                    label: const Text('Tester mes commandes'),
                   ),
 
                   const SizedBox(height: 12),
