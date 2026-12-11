@@ -117,7 +117,6 @@ class _DetailsProduits extends State<DetailsProduits> {
       return;
     }
 
-    // À connecter au vrai panier de votre équipe.
     debugPrint("Produit : ${widget.produit.nom}");
     debugPrint("Couleur : $couleurChoisie");
     debugPrint("Taille : $tailleChoisie");
@@ -143,7 +142,7 @@ class _DetailsProduits extends State<DetailsProduits> {
 
   @override
   Widget build(BuildContext context) {
-    int total = widget.produit.prix * quantite;
+    double total = widget.produit.prix * quantite;
 
     return Scaffold(
       backgroundColor: Color(0xFFFDF8F4),
