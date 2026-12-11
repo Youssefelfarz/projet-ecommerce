@@ -1,17 +1,19 @@
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
 import 'dart:typed_data';
 
 import '../models/produit.dart';
+import '../models/cart_item.dart';
+import '../state/cart_controller.dart';
+import '../state/product_controller.dart';
+import '../widgets/cart_button.dart';
+import '../theme/shop_theme.dart';
 
 class DetailsProduits extends StatefulWidget {
   final Produit produit;
 
-  const DetailsProduits({
-    super.key,
-    required this.produit,
-  });
+  const DetailsProduits({super.key, required this.produit});
 
   @override
   State<DetailsProduits> createState() {
@@ -30,15 +32,20 @@ class _DetailsProduits extends State<DetailsProduits> {
   XFile? imageChoisie;
   Uint8List? imageBytes;
 
+  final CartController _cart = CartController.instance;
+  final ProductController _catalogue = ProductController.instance;
+
   @override
   void initState() {
     super.initState();
 
-    if (widget.produit.couleurs.isNotEmpty) {
-      couleurChoisie = widget.produit.couleurs.first;
+    final couleurs = widget.produit.availableColors;
 
-      if (widget.produit.couleurs.contains("Noir")) {
-        couleurChoisie = "Noir";
+    if (couleurs.isNotEmpty) {
+      couleurChoisie = couleurs.first;
+
+      if (couleurs.contains('Noir')) {
+        couleurChoisie = 'Noir';
       }
     }
 
@@ -47,55 +54,84 @@ class _DetailsProduits extends State<DetailsProduits> {
     }
   }
 
-  String imageSelonCouleur() {
-    if (couleurChoisie == null) {
-      return widget.produit.image;
+  void afficherMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  int get quantiteDansPanier {
+    return _cart.items
+        .where((item) => item.productId == widget.produit.id.toString())
+        .fold(0, (sum, item) => sum + item.quantity);
+  }
+
+  int get stockRestant {
+    final produit = _catalogue.getProductById(widget.produit.id);
+
+    if (produit == null || !produit.isAvailable) {
+      return 0;
     }
 
-    String couleur = couleurChoisie!.replaceAll(" ", "_").replaceAll("é", "e");
+    final restant = produit.stock - quantiteDansPanier;
 
-    if (widget.produit.categorie == "Mugs") {
-      return "assets/images/Mug_$couleur.webp";
+    return restant > 0 ? restant : 0;
+  }
+
+  Widget afficherImageProduit() {
+    const fallback = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.image_not_supported, size: 60),
+        Text('Image introuvable'),
+      ],
+    );
+
+    Widget assetImage() {
+      if (widget.produit.image.isEmpty) {
+        return fallback;
+      }
+
+      return Image.asset(
+        widget.produit.image,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) {
+          return fallback;
+        },
+      );
     }
 
-    if (widget.produit.categorie == "Sacs") {
-      return "assets/images/Sac_$couleur.webp";
+    if (widget.produit.imageBytes != null) {
+      return Image.memory(
+        widget.produit.imageBytes!,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) {
+          return assetImage();
+        },
+      );
     }
 
-    return widget.produit.image;
+    return assetImage();
   }
 
   Future<void> choisirImage() async {
     final ImagePicker picker = ImagePicker();
 
-    final XFile? fichier = await picker.pickImage(
-      source: ImageSource.gallery,
-    );
+    final XFile? fichier = await picker.pickImage(source: ImageSource.gallery);
 
     if (fichier != null) {
       final bytes = await fichier.readAsBytes();
 
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
 
       if (bytes.length > 5 * 1024 * 1024) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Image trop grande (maximum 5 Mo)."),
-          ),
-        );
+        afficherMessage('Image trop grande (maximum 5 Mo).');
         return;
       }
 
       final extension = fichier.name.split('.').last.toLowerCase();
 
-      if (!["jpg", "jpeg", "png", "webp"].contains(extension)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Choisissez une image JPG, PNG ou WEBP."),
-          ),
-        );
+      if (!['jpg', 'jpeg', 'png', 'webp'].contains(extension)) {
+        afficherMessage('Choisissez une image JPG, PNG ou WEBP.');
         return;
       }
 
@@ -107,31 +143,65 @@ class _DetailsProduits extends State<DetailsProduits> {
   }
 
   void ajouterAuPanier() {
-    if (couleurChoisie == null &&
-        widget.produit.couleurs.isNotEmpty) {
+    final produit = _catalogue.getProductById(widget.produit.id);
+
+    if (produit == null || !produit.isAvailable) {
+      afficherMessage('Ce produit est indisponible.');
       return;
     }
 
-    if (tailleChoisie == null &&
-        widget.produit.tailles.isNotEmpty) {
+    if (!identical(produit, widget.produit)) {
+      afficherMessage(
+        'Le produit a été modifié. '
+        'Veuillez rouvrir sa fiche.',
+      );
       return;
     }
 
-    debugPrint("Produit : ${widget.produit.nom}");
-    debugPrint("Couleur : $couleurChoisie");
-    debugPrint("Taille : $tailleChoisie");
-    debugPrint("Quantité : $quantite");
-    debugPrint("Message : ${messageController.text}");
-    debugPrint("Image : ${imageChoisie?.name}");
-    debugPrint("Total : ${widget.produit.prix * quantite} DH");
+    if (produit.availableColors.isNotEmpty &&
+        !produit.availableColors.contains(couleurChoisie)) {
+      afficherMessage('Veuillez choisir une couleur.');
+      return;
+    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          "Personnalisation prête ! Connexion au panier à faire.",
-        ),
-      ),
+    if (produit.tailles.isNotEmpty &&
+        !produit.tailles.contains(tailleChoisie)) {
+      afficherMessage('Veuillez choisir une taille.');
+      return;
+    }
+
+    if (quantite > stockRestant) {
+      afficherMessage('Stock insuffisant.');
+      return;
+    }
+
+    final texte = messageController.text.trim();
+
+    final article = CartItem(
+      productId: produit.id.toString(),
+      productName: produit.nom,
+      category: produit.categorie,
+      unitPrice: produit.prix,
+
+      size: tailleChoisie,
+      color: couleurChoisie,
+
+      imageAsset: produit.image.isEmpty ? null : produit.image,
+
+      productImage: produit.imageBytes,
+
+      printText: texte.isEmpty ? null : texte,
+
+      printImage: imageBytes == null ? null : Uint8List.fromList(imageBytes!),
+
+      quantity: quantite,
     );
+
+    _cart.add(article);
+
+    setState(() {});
+
+    afficherMessage('Produit ajouté au panier !');
   }
 
   @override
@@ -142,102 +212,90 @@ class _DetailsProduits extends State<DetailsProduits> {
 
   @override
   Widget build(BuildContext context) {
-    double total = widget.produit.prix * quantite;
+    final double total = widget.produit.prix * quantite;
 
     return Scaffold(
-      backgroundColor: Color(0xFFFDF8F4),
+      backgroundColor: const Color(0xFFFDF8F4),
 
       appBar: AppBar(
-        title: Text("Détails du produit"),
-        backgroundColor: Color(0xFFFDF8F4),
+        title: const Text('Détails du produit'),
+        backgroundColor: const Color(0xFFFDF8F4),
+
+        actions: const [CartButton()],
       ),
 
       body: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 900),
+            constraints: const BoxConstraints(maxWidth: 900),
 
             child: Padding(
-              padding: EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20),
 
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+
                 children: [
                   Center(
                     child: Container(
                       width: 350,
                       height: 300,
-                      padding: EdgeInsets.all(15),
+                      padding: const EdgeInsets.all(15),
 
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(15),
                       ),
 
-                      child: Image.asset(
-                        imageSelonCouleur(),
-                        fit: BoxFit.contain,
-
-                        errorBuilder: (context, error, stackTrace) {
-                          return Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.image_not_supported,
-                                size: 60,
-                              ),
-                              Text("Image introuvable"),
-                            ],
-                          );
-                        },
-                      ),
+                      child: afficherImageProduit(),
                     ),
                   ),
 
-                  SizedBox(height: 25),
+                  const SizedBox(height: 25),
 
                   Text(
                     widget.produit.nom,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
 
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
 
                   Text(
                     widget.produit.description,
-                    style: TextStyle(fontSize: 16),
+                    style: const TextStyle(fontSize: 16),
                   ),
 
-                  SizedBox(height: 15),
+                  const SizedBox(height: 15),
 
                   Text(
-                    "${widget.produit.prix} DH",
-                    style: TextStyle(
+                    formatPrice(widget.produit.prix),
+                    style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                       color: Colors.purple,
                     ),
                   ),
 
-                  SizedBox(height: 25),
+                  const SizedBox(height: 25),
 
                   if (widget.produit.couleurs.isNotEmpty) ...[
-                    Text(
-                      "Choisissez une couleur",
+                    const Text(
+                      'Choisissez une couleur',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
 
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
 
                     DropdownButtonFormField<String>(
                       initialValue: couleurChoisie,
-                      decoration: InputDecoration(
+
+                      decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                       ),
 
@@ -255,24 +313,34 @@ class _DetailsProduits extends State<DetailsProduits> {
                       },
                     ),
 
-                    SizedBox(height: 20),
+                    const SizedBox(height: 20),
+                  ] else if (widget.produit.couleur != null) ...[
+                    Text(
+                      'Couleur : ${widget.produit.couleur}',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
                   ],
 
                   if (widget.produit.tailles.isNotEmpty) ...[
-                    Text(
-                      "Choisissez une taille",
+                    const Text(
+                      'Choisissez une taille',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
 
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
 
                     DropdownButtonFormField<String>(
                       initialValue: tailleChoisie,
 
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                       ),
 
@@ -290,21 +358,19 @@ class _DetailsProduits extends State<DetailsProduits> {
                       },
                     ),
 
-                    SizedBox(height: 20),
+                    const SizedBox(height: 20),
                   ],
 
-                  Text(
-                    "Quantité",
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  const Text(
+                    'Quantité',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
 
                   Row(
                     children: [
                       IconButton(
-                        icon: Icon(Icons.remove),
+                        icon: const Icon(Icons.remove),
+
                         onPressed: () {
                           if (quantite > 1) {
                             setState(() {
@@ -314,70 +380,62 @@ class _DetailsProduits extends State<DetailsProduits> {
                         },
                       ),
 
-                      Text(
-                        "$quantite",
-                        style: TextStyle(fontSize: 18),
-                      ),
+                      Text('$quantite', style: const TextStyle(fontSize: 18)),
 
                       IconButton(
-                        icon: Icon(Icons.add),
+                        icon: const Icon(Icons.add),
+
                         onPressed: () {
-                          setState(() {
-                            quantite++;
-                          });
+                          if (quantite < stockRestant) {
+                            setState(() {
+                              quantite++;
+                            });
+                          } else {
+                            afficherMessage('Stock maximum atteint.');
+                          }
                         },
                       ),
                     ],
                   ),
 
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                  Text(
-                    "Message personnalisé",
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  const Text(
+                    'Message personnalisé',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
 
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
 
                   TextField(
                     controller: messageController,
                     maxLines: 3,
 
-                    decoration: InputDecoration(
-                      hintText: "Écrivez votre message...",
+                    decoration: const InputDecoration(
+                      hintText: 'Écrivez votre message...',
                       border: OutlineInputBorder(),
                     ),
                   ),
 
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                  Text(
-                    "Ajoutez votre photo ou design",
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  const Text(
+                    'Ajoutez votre photo ou design',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
 
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
 
                   ElevatedButton.icon(
                     onPressed: choisirImage,
-                    icon: Icon(Icons.upload),
-                    label: Text("Choisir une image"),
+                    icon: const Icon(Icons.upload),
+                    label: const Text('Choisir une image'),
                   ),
 
                   if (imageBytes != null) ...[
-                    SizedBox(height: 15),
+                    const SizedBox(height: 15),
 
-                    Image.memory(
-                      imageBytes!,
-                      height: 160,
-                      fit: BoxFit.contain,
-                    ),
+                    Image.memory(imageBytes!, height: 160, fit: BoxFit.contain),
 
                     TextButton(
                       onPressed: () {
@@ -386,35 +444,37 @@ class _DetailsProduits extends State<DetailsProduits> {
                           imageBytes = null;
                         });
                       },
-                      child: Text("Supprimer l'image"),
+
+                      child: const Text("Supprimer l'image"),
                     ),
                   ],
 
-                  SizedBox(height: 25),
+                  const SizedBox(height: 25),
 
-                  Divider(),
+                  const Divider(),
 
                   Text(
-                    "Total : $total DH",
-                    style: TextStyle(
+                    'Total : ${formatPrice(total)}',
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
 
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
                   SizedBox(
                     width: double.infinity,
+
                     child: ElevatedButton.icon(
                       onPressed: ajouterAuPanier,
 
-                      icon: Icon(Icons.shopping_cart),
+                      icon: const Icon(Icons.shopping_cart),
 
-                      label: Text("Ajouter au panier"),
+                      label: const Text('Ajouter au panier'),
 
                       style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
                         backgroundColor: Colors.deepPurple,
                         foregroundColor: Colors.white,
                       ),
