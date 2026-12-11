@@ -70,7 +70,6 @@ class AdminDashboard extends StatelessWidget {
     );
   }
 
-  // Dashboard header.
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
@@ -100,7 +99,6 @@ class AdminDashboard extends StatelessWidget {
     );
   }
 
-  // Section titles.
   Widget _sectionTitle(String title) {
     return Text(
       title,
@@ -112,7 +110,6 @@ class AdminDashboard extends StatelessWidget {
     );
   }
 
-  // Dynamic order statistics.
   Widget _buildStatistics(OrderController orders) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -153,7 +150,6 @@ class AdminDashboard extends StatelessWidget {
     );
   }
 
-  // Total value of orders, excluding cancelled orders.
   Widget _buildTotalValue(OrderController orders) {
     return Container(
       padding: const EdgeInsets.all(18),
@@ -202,7 +198,6 @@ class AdminDashboard extends StatelessWidget {
     );
   }
 
-  // Navigation to Yasmine's administration screens.
   Widget _buildManagement(BuildContext context) {
     return Row(
       children: [
@@ -230,7 +225,11 @@ class AdminDashboard extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ListeCommandes()),
+                MaterialPageRoute(
+                  builder: (context) => ListeCommandes(
+                    controller: controller ?? OrderController.instance,
+                  ),
+                ),
               );
             },
           ),
@@ -239,7 +238,6 @@ class AdminDashboard extends StatelessWidget {
     );
   }
 
-  // Display the five most recent orders.
   Widget _buildRecentOrders(OrderController orders) {
     final recent = orders.recentOrders(limit: 5);
 
@@ -280,7 +278,6 @@ class AdminDashboard extends StatelessWidget {
   }
 }
 
-// Shared card appearance.
 BoxDecoration _cardDecoration() {
   return BoxDecoration(
     color: Colors.white,
@@ -291,7 +288,6 @@ BoxDecoration _cardDecoration() {
   );
 }
 
-// Statistics card.
 class _StatisticCard extends StatelessWidget {
   final String title;
   final String value;
@@ -333,7 +329,6 @@ class _StatisticCard extends StatelessWidget {
   }
 }
 
-// Navigation card.
 class _ManagementCard extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -389,7 +384,6 @@ class _ManagementCard extends StatelessWidget {
   }
 }
 
-// Recent order information.
 class _RecentOrderTile extends StatelessWidget {
   final ShopOrder order;
 
