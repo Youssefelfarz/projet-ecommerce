@@ -1,4 +1,3 @@
-
 name: projet_ecommerce
 description: "A new Flutter project."
 
@@ -24,6 +23,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
   assets:
     - assets/images/
     - assets/images/produits/

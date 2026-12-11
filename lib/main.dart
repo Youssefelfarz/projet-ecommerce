@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
-import 'pages/test_navigation.dart';
+import 'screen/home/HomePage.dart';
+import 'theme/shop_theme.dart';
 
 void main() {
   runApp(const MyApp());
@@ -14,15 +14,19 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Memories Shop',
-
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-        ),
         useMaterial3: true,
+        scaffoldBackgroundColor: cartBeige,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: cartAubergine,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: cartBeige,
+          foregroundColor: cartDarkPurple,
+          elevation: 0,
+        ),
       ),
-
-      home: TestNavigation(),
+      home: const HomePage(),
     );
   }
 }
