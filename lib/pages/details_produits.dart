@@ -197,11 +197,15 @@ class _DetailsProduits extends State<DetailsProduits> {
       quantity: quantite,
     );
 
-    _cart.add(article);
+    try {
+      _cart.add(article);
 
-    setState(() {});
+      setState(() {});
 
-    afficherMessage('Produit ajouté au panier !');
+      afficherMessage('Produit ajouté au panier !');
+    } on ArgumentError catch (error) {
+      afficherMessage('${error.message}');
+    }
   }
 
   @override

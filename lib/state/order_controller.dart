@@ -1,11 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:projet_ecommerce/models/cart_item.dart';
 import 'package:projet_ecommerce/models/shop_order.dart';
+import 'package:projet_ecommerce/state/product_controller.dart';
 
 class OrderController extends ChangeNotifier {
-  OrderController();
+  OrderController({ProductController? productController})
+    : _products = productController;
 
-  static final OrderController instance = OrderController();
+  static final OrderController instance = OrderController(
+    productController: ProductController.instance,
+  );
+
+  final ProductController? _products;
 
   final List<ShopOrder> _orders = [];
 
@@ -75,13 +81,13 @@ class OrderController extends ChangeNotifier {
       throw ArgumentError('Un article du panier est invalide');
     }
 
+    _products?.validateStock(items);
+
     final now = DateTime.now();
 
     final order = ShopOrder(
-      id: 'CMD-${now.millisecondsSinceEpoch}-${_nextId++}',
-
+      id: 'CMD-${now.millisecondsSinceEpoch}-$_nextId',
       userId: userId,
-
       client: client.trim(),
       telephone: telephone.trim(),
       adresse: adresse.trim(),
@@ -89,6 +95,10 @@ class OrderController extends ChangeNotifier {
       statut: OrderStatus.pending,
       items: items,
     );
+
+    _products?.deductStock(order.items);
+
+    _nextId++;
 
     _orders.insert(0, order);
 
@@ -107,7 +117,6 @@ class OrderController extends ChangeNotifier {
     return null;
   }
 
-  // Retrieve only the orders belonging to one customer.
   List<ShopOrder> ordersByUser(String userId) {
     if (userId.trim().isEmpty) {
       return const [];
@@ -157,7 +166,22 @@ class OrderController extends ChangeNotifier {
       return true;
     }
 
-    _orders[index] = order.copyWith(statut: newStatus);
+    if (order.isCancelled) {
+      return false;
+    }
+
+    if (newStatus == OrderStatus.cancelled &&
+        (order.statut == OrderStatus.shipped || order.isDelivered)) {
+      return false;
+    }
+
+    final updated = order.copyWith(statut: newStatus);
+
+    _orders[index] = updated;
+
+    if (newStatus == OrderStatus.cancelled) {
+      _products?.restoreStock(order.items);
+    }
 
     notifyListeners();
 

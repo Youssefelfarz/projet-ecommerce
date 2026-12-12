@@ -27,7 +27,16 @@ class _CartScreenState extends State<CartScreen> {
   int get _unitCount => _cart.unitCount;
 
   void _increase(String lineId) {
-    _cart.increase(lineId);
+    try {
+      _cart.increase(lineId);
+    } on ArgumentError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: cartAubergine,
+          content: Text('${error.message}'),
+        ),
+      );
+    }
   }
 
   void _decrease(String lineId) {

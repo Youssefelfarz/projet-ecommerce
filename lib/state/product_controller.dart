@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:projet_ecommerce/models/produit.dart';
+import 'package:projet_ecommerce/models/cart_item.dart';
 import 'package:projet_ecommerce/data/product_catalogue.dart';
 
 class ProductController extends ChangeNotifier {
@@ -14,17 +15,12 @@ class ProductController extends ChangeNotifier {
         1;
   }
 
-  // Shared instance for the whole application.
   static final ProductController instance = ProductController();
 
   late final List<Produit> _produits;
   late int _nextId;
 
   static const List<String> categories = ['T-shirts', 'Mugs', 'Sacs'];
-
-  // ---------------------------------------
-  // READ PRODUCTS
-  // ---------------------------------------
 
   List<Produit> get produits => List<Produit>.unmodifiable(_produits);
 
@@ -46,10 +42,6 @@ class ProductController extends ChangeNotifier {
 
     return null;
   }
-
-  // ---------------------------------------
-  // FILTER AND SEARCH
-  // ---------------------------------------
 
   List<Produit> filterProducts({
     String categorie = 'Tout',
@@ -81,10 +73,6 @@ class ProductController extends ChangeNotifier {
     );
   }
 
-  // ---------------------------------------
-  // ADD PRODUCT
-  // ---------------------------------------
-
   Produit addProduct(Map<String, dynamic> data) {
     final produit = Produit.fromMap(data, id: _nextId);
 
@@ -97,10 +85,6 @@ class ProductController extends ChangeNotifier {
 
     return produit;
   }
-
-  // ---------------------------------------
-  // UPDATE PRODUCT
-  // ---------------------------------------
 
   bool updateProduct(int id, Map<String, dynamic> data) {
     final index = _produits.indexWhere((produit) => produit.id == id);
@@ -122,10 +106,6 @@ class ProductController extends ChangeNotifier {
     return true;
   }
 
-  // ---------------------------------------
-  // DELETE PRODUCT
-  // ---------------------------------------
-
   bool deleteProduct(int id) {
     final index = _produits.indexWhere((produit) => produit.id == id);
 
@@ -140,9 +120,118 @@ class ProductController extends ChangeNotifier {
     return true;
   }
 
-  // ---------------------------------------
-  // VALIDATION
-  // ---------------------------------------
+  Map<int, int> _groupQuantities(List<CartItem> items) {
+    final quantities = <int, int>{};
+
+    for (final item in items) {
+      final id = int.tryParse(item.productId);
+
+      if (id == null || item.quantity <= 0) {
+        throw ArgumentError('Article du panier invalide.');
+      }
+
+      quantities[id] = (quantities[id] ?? 0) + item.quantity;
+    }
+
+    return quantities;
+  }
+
+  void validateStock(List<CartItem> items) {
+    final quantities = _groupQuantities(items);
+
+    for (final entry in quantities.entries) {
+      final produit = getProductById(entry.key);
+
+      if (produit == null) {
+        throw ArgumentError("Un produit du panier n'existe plus.");
+      }
+
+      if (!produit.isAvailable) {
+        throw ArgumentError('${produit.nom} est indisponible.');
+      }
+
+      if (entry.value > produit.stock) {
+        throw ArgumentError(
+          'Stock insuffisant pour ${produit.nom}. '
+          'Stock disponible : ${produit.stock}.',
+        );
+      }
+    }
+
+    for (final item in items) {
+      final produit = getProductById(int.parse(item.productId))!;
+
+      if (item.unitPrice != produit.prix) {
+        throw ArgumentError(
+          'Le prix de ${produit.nom} a changé. '
+          'Veuillez actualiser votre panier.',
+        );
+      }
+
+      if (produit.availableColors.isNotEmpty &&
+          !produit.availableColors.contains(item.color)) {
+        throw ArgumentError('Couleur indisponible pour ${produit.nom}.');
+      }
+
+      if (produit.tailles.isNotEmpty && !produit.tailles.contains(item.size)) {
+        throw ArgumentError('Taille indisponible pour ${produit.nom}.');
+      }
+    }
+  }
+
+  void deductStock(List<CartItem> items) {
+    validateStock(items);
+
+    final quantities = _groupQuantities(items);
+
+    final updates = <int, Produit>{};
+
+    for (final entry in quantities.entries) {
+      final index = _produits.indexWhere((produit) => produit.id == entry.key);
+
+      final produit = _produits[index];
+
+      updates[index] = Produit.fromMap({
+        ...produit.toMap(),
+        'stock': produit.stock - entry.value,
+      }, id: produit.id);
+    }
+
+    for (final entry in updates.entries) {
+      _produits[entry.key] = entry.value;
+    }
+
+    if (updates.isNotEmpty) {
+      notifyListeners();
+    }
+  }
+
+  void restoreStock(List<CartItem> items) {
+    final quantities = _groupQuantities(items);
+
+    final updates = <int, Produit>{};
+
+    for (final entry in quantities.entries) {
+      final index = _produits.indexWhere((produit) => produit.id == entry.key);
+
+      if (index == -1) continue;
+
+      final produit = _produits[index];
+
+      updates[index] = Produit.fromMap({
+        ...produit.toMap(),
+        'stock': produit.stock + entry.value,
+      }, id: produit.id);
+    }
+
+    for (final entry in updates.entries) {
+      _produits[entry.key] = entry.value;
+    }
+
+    if (updates.isNotEmpty) {
+      notifyListeners();
+    }
+  }
 
   void _validateProduct(Produit produit) {
     if (produit.nom.trim().isEmpty) {
