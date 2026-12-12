@@ -20,6 +20,10 @@ class OrderStatus {
 @immutable
 class ShopOrder {
   final String id;
+
+  // ID of the customer who placed the order.
+  final String? userId;
+
   final String client;
   final String telephone;
   final String adresse;
@@ -29,6 +33,7 @@ class ShopOrder {
 
   ShopOrder({
     required this.id,
+    this.userId,
     required this.client,
     required this.telephone,
     required this.adresse,
@@ -45,10 +50,12 @@ class ShopOrder {
 
   bool get isDelivered => statut == OrderStatus.delivered;
 
-  // Preserve all order information when updating the status.
+  // Preserve ownership and other information
+  // when modifying the order status.
   ShopOrder copyWith({String? statut}) {
     return ShopOrder(
       id: id,
+      userId: userId,
       client: client,
       telephone: telephone,
       adresse: adresse,
@@ -58,7 +65,7 @@ class ShopOrder {
     );
   }
 
-  // Preserve product and personalization information.
+  // Preserve the original product and personalization.
   static CartItem _snapshot(CartItem item) {
     return CartItem(
       lineId: item.lineId,
@@ -69,21 +76,25 @@ class ShopOrder {
       size: item.size,
       color: item.color,
       imageAsset: item.imageAsset,
+
       productImage: item.productImage == null
           ? null
           : Uint8List.fromList(item.productImage!).asUnmodifiableView(),
+
       printText: item.printText,
+
       printImage: item.printImage == null
           ? null
           : Uint8List.fromList(item.printImage!).asUnmodifiableView(),
+
       quantity: item.quantity,
     );
   }
 
-  // Shared order format for future team integration.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'userId': userId,
       'client': client,
       'telephone': telephone,
       'adresse': adresse,
@@ -91,6 +102,7 @@ class ShopOrder {
       'statut': statut,
       'total': total,
       'quantiteTotale': unitCount,
+
       'lignes': items.map((item) {
         return <String, dynamic>{
           'produitId': item.productId,

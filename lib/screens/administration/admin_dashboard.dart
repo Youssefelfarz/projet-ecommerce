@@ -4,6 +4,7 @@ import 'package:projet_ecommerce/state/order_controller.dart';
 import 'package:projet_ecommerce/theme/shop_theme.dart';
 import 'package:projet_ecommerce/screens/administration/liste_produit.dart';
 import 'package:projet_ecommerce/screens/administration/liste_commande.dart';
+import 'package:projet_ecommerce/widgets/logout_button.dart';
 
 class AdminDashboard extends StatelessWidget {
   final OrderController? controller;
@@ -24,6 +25,7 @@ class AdminDashboard extends StatelessWidget {
           'Administration',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: const [LogoutButton()],
       ),
       body: SafeArea(
         child: ListenableBuilder(

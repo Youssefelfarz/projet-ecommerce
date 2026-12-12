@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../state/auth_controller.dart';
 import '../models/shop_order.dart';
 import '../state/order_controller.dart';
 import '../theme/shop_theme.dart';
@@ -16,9 +17,22 @@ class HistoriqueCommandes extends StatefulWidget {
 }
 
 class _HistoriqueCommandes extends State<HistoriqueCommandes> {
-  // Shared order data.
+  // Shared controllers.
   OrderController get _controller =>
       widget.controller ?? OrderController.instance;
+
+  final AuthController _auth = AuthController.instance;
+
+  // Retrieve only the connected customer's orders.
+  List<ShopOrder> get _commandesClient {
+    final user = _auth.currentUser;
+
+    if (user == null || !user.isClient) {
+      return const [];
+    }
+
+    return _controller.ordersByUser(user.id);
+  }
 
   String formaterDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/'
@@ -29,15 +43,44 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
   // Display all products and personalizations
   // belonging to the selected order.
   void afficherDetails(ShopOrder commande) {
+    final user = _auth.currentUser;
+
+    // Verify order ownership before opening the dialog.
+    if (user == null || !user.isClient || commande.userId != user.id) {
+      return;
+    }
+
     showDialog(
       context: context,
 
       builder: (context) {
         return ListenableBuilder(
-          listenable: _controller,
+          listenable: Listenable.merge([_controller, _auth]),
 
           builder: (context, child) {
-            final actuelle = _controller.getOrderById(commande.id) ?? commande;
+            final actuelle = _controller.getOrderById(commande.id);
+
+            final user = _auth.currentUser;
+
+            // Verify ownership whenever the session
+            // or order data changes.
+            if (actuelle == null ||
+                user == null ||
+                !user.isClient ||
+                actuelle.userId != user.id) {
+              return AlertDialog(
+                title: const Text('Accès refusé'),
+
+                content: const Text("Cette commande n'est pas accessible."),
+
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Fermer'),
+                  ),
+                ],
+              );
+            }
 
             return AlertDialog(
               title: Text('Commande ${actuelle.id}'),
@@ -112,6 +155,7 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
                       Text(
                         'Sous-total : '
                         '${formatPrice(article.subtotal)}',
+
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -127,6 +171,7 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
 
                     Text(
                       'Total : ${formatPrice(actuelle.total)}',
+
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
@@ -186,12 +231,11 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 850),
 
-          // Automatically update when an order changes.
           child: ListenableBuilder(
-            listenable: _controller,
+            listenable: Listenable.merge([_controller, _auth]),
 
             builder: (context, child) {
-              final commandes = _controller.orders;
+              final commandes = _commandesClient;
 
               if (commandes.isEmpty) {
                 return const Center(
@@ -222,6 +266,7 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
                               Expanded(
                                 child: Text(
                                   'Commande ${commande.id}',
+
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
@@ -235,7 +280,6 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
 
                                   style: TextStyle(
                                     color: couleurStatut(commande.statut),
-
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -248,6 +292,7 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
                           Text(
                             'Date : '
                             '${formaterDate(commande.date)}',
+
                             style: const TextStyle(color: Colors.grey),
                           ),
 
@@ -257,6 +302,7 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
                           for (final article in commande.items) ...[
                             Text(
                               article.productName,
+
                               style: const TextStyle(fontSize: 16),
                             ),
 

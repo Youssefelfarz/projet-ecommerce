@@ -1,4 +1,6 @@
 import 'historique_commandes.dart';
+import '../widgets/logout_button.dart';
+import '../state/auth_controller.dart';
 
 import 'package:flutter/material.dart';
 
@@ -12,29 +14,49 @@ class ProfilUtilisateur extends StatefulWidget {
 }
 
 class _ProfilUtilisateur extends State<ProfilUtilisateur> {
-  final nomController = TextEditingController(text: "Utilisateur");
-  final emailController = TextEditingController(text: "client@example.com");
+  final AuthController _auth = AuthController.instance;
+
+  final nomController = TextEditingController();
+  final emailController = TextEditingController();
   final telephoneController = TextEditingController();
   final adresseController = TextEditingController();
 
   bool modification = false;
 
-  void enregistrerProfil() {
-    if (nomController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Veuillez remplir votre nom et votre email.")),
-      );
-      return;
+  @override
+  void initState() {
+    super.initState();
+
+    final user = _auth.currentUser;
+
+    if (user != null) {
+      nomController.text = user.nom;
+      emailController.text = user.email;
+      telephoneController.text = user.telephone;
+      adresseController.text = user.adresse;
     }
+  }
 
-    setState(() {
-      modification = false;
-    });
+  void enregistrerProfil() {
+    try {
+      _auth.updateProfile(
+        nom: nomController.text,
+        email: emailController.text,
+        telephone: telephoneController.text,
+        adresse: adresseController.text,
+      );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Modifications enregistrées temporairement !")),
-    );
+      setState(() {
+        modification = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil mis à jour avec succès !')),
+      );
+    } on ArgumentError catch (error) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('${error.message}')));
+    }
   }
 
   @override
@@ -52,8 +74,10 @@ class _ProfilUtilisateur extends State<ProfilUtilisateur> {
       backgroundColor: Color(0xFFFDF8F4),
 
       appBar: AppBar(
-        title: Text("Mon profil"),
-        backgroundColor: Color(0xFFFDF8F4),
+        title: const Text("Mon profil"),
+        backgroundColor: const Color(0xFFFDF8F4),
+
+        actions: const [LogoutButton()],
       ),
 
       body: SingleChildScrollView(

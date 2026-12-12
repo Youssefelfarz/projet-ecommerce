@@ -4,6 +4,7 @@ import 'package:projet_ecommerce/models/shop_order.dart';
 import 'package:projet_ecommerce/state/cart_controller.dart';
 import 'package:projet_ecommerce/state/order_controller.dart';
 import 'package:projet_ecommerce/theme/shop_theme.dart';
+import 'package:projet_ecommerce/state/auth_controller.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final CartController controller;
@@ -30,6 +31,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   CartController get _cart => widget.controller;
   OrderController get _orders =>
       widget.orderController ?? OrderController.instance;
+  @override
+  void initState() {
+    super.initState();
+
+    final user = AuthController.instance.currentUser;
+
+    if (user != null && user.isClient) {
+      _nameController.text = user.nom;
+      _phoneController.text = user.telephone;
+      _addressController.text = user.adresse;
+    }
+  }
 
   @override
   void dispose() {
@@ -58,20 +71,40 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   void _confirmOrder() {
-    if (_confirmedOrder != null || _cart.isEmpty) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_confirmedOrder != null || _cart.isEmpty) {
+      return;
+    }
+
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    final user = AuthController.instance.currentUser;
+
+    if (user == null || !user.isClient) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez vous connecter avec un compte client.'),
+        ),
+      );
+
+      return;
+    }
 
     FocusScope.of(context).unfocus();
+
     try {
       final order = _orders.placeOrder(
+        userId: user.id,
+
         client: _nameController.text,
         telephone: _phoneController.text,
         adresse: _addressController.text,
         items: _cart.items,
       );
 
-      // Only clear the cart once the order has been created successfully.
       setState(() => _confirmedOrder = order);
+
       _cart.clear();
     } on ArgumentError catch (error) {
       ScaffoldMessenger.of(context)

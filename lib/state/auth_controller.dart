@@ -4,7 +4,6 @@ import '../models/app_user.dart';
 
 class AuthController extends ChangeNotifier {
   AuthController() {
-    // Temporary demonstration accounts.
     const admin = AppUser(
       id: 'USER-1',
       nom: 'Administrateur',
@@ -21,7 +20,6 @@ class AuthController extends ChangeNotifier {
 
     _users.addAll([admin, client]);
 
-    // Demo passwords only. Replace with backend authentication.
     _demoPasswords[admin.id] = 'Admin123';
     _demoPasswords[client.id] = 'Client123';
   }
@@ -29,8 +27,6 @@ class AuthController extends ChangeNotifier {
   static final AuthController instance = AuthController();
 
   final List<AppUser> _users = [];
-
-  // Temporary in-memory credentials.
   final Map<String, String> _demoPasswords = {};
 
   int _nextId = 3;
@@ -50,7 +46,9 @@ class AuthController extends ChangeNotifier {
   }
 
   bool _validEmail(String email) {
-    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+    return RegExp(
+      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+    ).hasMatch(email);
   }
 
   AppUser? _findByEmail(String email) {
@@ -65,7 +63,6 @@ class AuthController extends ChangeNotifier {
     return null;
   }
 
-  // Register a new customer account.
   AppUser register({
     required String nom,
     required String email,
@@ -82,19 +79,21 @@ class AuthController extends ChangeNotifier {
     }
 
     if (password.length < 6) {
-      throw ArgumentError('Password must contain at least 6 characters.');
+      throw ArgumentError(
+        'Password must contain at least 6 characters.',
+      );
     }
 
     if (_findByEmail(normalizedEmail) != null) {
-      throw ArgumentError('An account already exists with this email.');
+      throw ArgumentError(
+        'An account already exists with this email.',
+      );
     }
 
     final user = AppUser(
       id: 'USER-${_nextId++}',
       nom: nom.trim(),
       email: normalizedEmail,
-
-      // Registration always creates a customer.
       role: UserRole.client,
     );
 
@@ -104,8 +103,10 @@ class AuthController extends ChangeNotifier {
     return user;
   }
 
-  // Login with an existing account.
-  bool login({required String email, required String password}) {
+  bool login({
+    required String email,
+    required String password,
+  }) {
     if (_currentUser != null) return false;
 
     final user = _findByEmail(email);
@@ -125,7 +126,6 @@ class AuthController extends ChangeNotifier {
     return true;
   }
 
-  // Update the currently connected user's profile.
   void updateProfile({
     required String nom,
     required String email,
@@ -135,23 +135,32 @@ class AuthController extends ChangeNotifier {
     final current = _currentUser;
 
     if (current == null) {
-      throw ArgumentError('Aucun utilisateur connecté.');
+      throw ArgumentError(
+        'Aucun utilisateur connecté.',
+      );
     }
 
     final normalizedEmail = _normalizeEmail(email);
 
     if (nom.trim().isEmpty) {
-      throw ArgumentError('Veuillez saisir votre nom.');
+      throw ArgumentError(
+        'Veuillez saisir votre nom.',
+      );
     }
 
     if (!_validEmail(normalizedEmail)) {
-      throw ArgumentError('Adresse email invalide.');
+      throw ArgumentError(
+        'Adresse email invalide.',
+      );
     }
 
     final existing = _findByEmail(normalizedEmail);
 
-    if (existing != null && existing.id != current.id) {
-      throw ArgumentError('Cette adresse email est déjà utilisée.');
+    if (existing != null &&
+        existing.id != current.id) {
+      throw ArgumentError(
+        'Cette adresse email est déjà utilisée.',
+      );
     }
 
     final updated = current.copyWith(
@@ -161,7 +170,9 @@ class AuthController extends ChangeNotifier {
       adresse: adresse.trim(),
     );
 
-    final index = _users.indexWhere((user) => user.id == current.id);
+    final index = _users.indexWhere(
+      (user) => user.id == current.id,
+    );
 
     _users[index] = updated;
     _currentUser = updated;
@@ -169,7 +180,6 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // End the current user session.
   void logout() {
     if (_currentUser == null) return;
 

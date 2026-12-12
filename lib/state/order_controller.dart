@@ -48,6 +48,7 @@ class OrderController extends ChangeNotifier {
   }
 
   ShopOrder placeOrder({
+    String? userId,
     required String client,
     required String telephone,
     required String adresse,
@@ -55,6 +56,10 @@ class OrderController extends ChangeNotifier {
   }) {
     if (items.isEmpty) {
       throw ArgumentError('Le panier est vide');
+    }
+
+    if (userId != null && userId.trim().isEmpty) {
+      throw ArgumentError('Identifiant utilisateur invalide');
     }
 
     if (client.trim().isEmpty ||
@@ -74,6 +79,9 @@ class OrderController extends ChangeNotifier {
 
     final order = ShopOrder(
       id: 'CMD-${now.millisecondsSinceEpoch}-${_nextId++}',
+
+      userId: userId,
+
       client: client.trim(),
       telephone: telephone.trim(),
       adresse: adresse.trim(),
@@ -97,6 +105,17 @@ class OrderController extends ChangeNotifier {
     }
 
     return null;
+  }
+
+  // Retrieve only the orders belonging to one customer.
+  List<ShopOrder> ordersByUser(String userId) {
+    if (userId.trim().isEmpty) {
+      return const [];
+    }
+
+    return List<ShopOrder>.unmodifiable(
+      _orders.where((order) => order.userId == userId),
+    );
   }
 
   List<ShopOrder> ordersByStatus(String statut) {
