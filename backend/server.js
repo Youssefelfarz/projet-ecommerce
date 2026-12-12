@@ -1,15 +1,13 @@
-
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
+const pool = require('./config/db');
 
 const app = express();
 
-// Middlewares
 app.use(cors());
 app.use(express.json());
 
-// Route de test
 app.get('/api/health', (req, res) => {
     res.json({
         message: 'Backend is running!',
@@ -17,7 +15,24 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Démarrage du serveur
+app.get('/api/health/db', async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT COUNT(*)::int AS produits FROM produits'
+        );
+        res.json({
+            status: 'OK',
+            produits: result.rows[0].produits
+        });
+    } catch (error) {
+        console.error(error.message);
+        res.status(500).json({
+            status: 'ERROR',
+            message: 'Connexion a la base impossible'
+        });
+    }
+});
+
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
