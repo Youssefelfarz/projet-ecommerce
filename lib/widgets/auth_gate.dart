@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../state/auth_controller.dart';
-import '../screen/auth/LoginPage.dart';
-import '../screen/home/HomePage.dart';
+import '../screen/auth/login_page.dart';
+import '../screen/home/home_page.dart';
 import '../screens/administration/admin_dashboard.dart';
 
 class AuthGate extends StatelessWidget {
@@ -14,7 +14,6 @@ class AuthGate extends StatelessWidget {
 
     return ListenableBuilder(
       listenable: auth,
-
       builder: (context, child) {
         if (!auth.isLoggedIn) {
           return const LoginPage();

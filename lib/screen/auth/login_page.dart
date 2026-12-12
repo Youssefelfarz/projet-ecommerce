@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../state/auth_controller.dart';
-import 'Signup.dart';
-import 'ForgotPassword.dart';
+import 'signup.dart';
+import 'forgot_password.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});

@@ -1,15 +1,15 @@
-
 import 'package:flutter/material.dart';
+
 import 'details_produits.dart';
 import 'profil_utilisateur.dart';
 import 'historique_commandes.dart';
 import '../models/produit.dart';
+
 class TestNavigation extends StatelessWidget {
   const TestNavigation({super.key});
 
   @override
   Widget build(BuildContext context) {
-
     List<Produit> produits = [
       Produit(
         id: 1,
@@ -18,16 +18,16 @@ class TestNavigation extends StatelessWidget {
         description: "T-shirt classique personnalisable",
         prix: 149,
         image: "assets/images/T-shirt_classique.png",
-       couleurs: [
-            "Noir",
-            "Blanc",
-            "Rose",
-            "Bleu",
-            "Rouge",
-            "Vert",
-           "Beige",
-           "Mauve",
-           ],
+        couleurs: [
+          "Noir",
+          "Blanc",
+          "Rose",
+          "Bleu",
+          "Rouge",
+          "Vert",
+          "Beige",
+          "Mauve",
+        ],
         tailles: ["S", "M", "L", "XL"],
       ),
 
@@ -38,40 +38,38 @@ class TestNavigation extends StatelessWidget {
         description: "T-shirt oversize personnalisable",
         prix: 179,
         image: "assets/images/T-shirt_oversize.png",
-       couleurs: [
-         "Noir",
-         "Blanc",
-        "Rose",
-         "Bleu",
-         "Rouge",
-        "Vert",
-        "Beige",
-        "Mauve",
+        couleurs: [
+          "Noir",
+          "Blanc",
+          "Rose",
+          "Bleu",
+          "Rouge",
+          "Vert",
+          "Beige",
+          "Mauve",
         ],
         tailles: ["S", "M", "L", "XL"],
       ),
 
-      
-         Produit(
-            id: 1,
-             nom: "T-shirt classique",
-               categorie: "T-shirts",
-           description: "T-shirt classique personnalisable",
-           prix: 149,
-          image: "assets/images/T-shirt_classique.png",
-            couleurs: [
-           "Noir",
-            "Blanc",
-             "Rose",
-            "Bleu",
-             "Rouge",
-             "Vert",
-            "Beige",
-             "Mauve",
-         ],
-  tailles: ["S", "M", "L", "XL"],
-),
-
+      Produit(
+        id: 1,
+        nom: "T-shirt classique",
+        categorie: "T-shirts",
+        description: "T-shirt classique personnalisable",
+        prix: 149,
+        image: "assets/images/T-shirt_classique.png",
+        couleurs: [
+          "Noir",
+          "Blanc",
+          "Rose",
+          "Bleu",
+          "Rouge",
+          "Vert",
+          "Beige",
+          "Mauve",
+        ],
+        tailles: ["S", "M", "L", "XL"],
+      ),
 
       Produit(
         id: 4,
@@ -81,15 +79,15 @@ class TestNavigation extends StatelessWidget {
         prix: 189,
         image: "assets/images/T-shirt_manches_longues.png",
         couleurs: [
-            "Noir",
-            "Blanc",
-            "Rose",
-            "Bleu",
-            "Rouge",
-            "Vert",
-            "Beige",
-            "Mauve",
-       ],
+          "Noir",
+          "Blanc",
+          "Rose",
+          "Bleu",
+          "Rouge",
+          "Vert",
+          "Beige",
+          "Mauve",
+        ],
         tailles: ["S", "M", "L", "XL"],
       ),
 
@@ -135,19 +133,14 @@ class TestNavigation extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text("Memories Shop - Test"),
-      ),
+      appBar: AppBar(title: Text("Memories Shop - Test")),
 
       body: ListView(
         padding: EdgeInsets.all(20),
         children: [
           Text(
             "Tester les produits",
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
 
           SizedBox(height: 20),
@@ -174,9 +167,7 @@ class TestNavigation extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => DetailsProduits(
-                        produit: produit,
-                      ),
+                      builder: (context) => DetailsProduits(produit: produit),
                     ),
                   );
                 },
@@ -190,9 +181,7 @@ class TestNavigation extends StatelessWidget {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => ProfilUtilisateur(),
-                ),
+                MaterialPageRoute(builder: (context) => ProfilUtilisateur()),
               );
             },
             child: Text("Mon profil"),
@@ -204,9 +193,7 @@ class TestNavigation extends StatelessWidget {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => HistoriqueCommandes(),
-                ),
+                MaterialPageRoute(builder: (context) => HistoriqueCommandes()),
               );
             },
             child: Text("Mes commandes"),

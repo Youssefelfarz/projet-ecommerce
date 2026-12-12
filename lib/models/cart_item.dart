@@ -38,8 +38,7 @@ class CartItem {
 
   double get subtotal => unitPrice * quantity;
 
-  bool get hasPrintText =>
-      printText != null && printText!.trim().isNotEmpty;
+  bool get hasPrintText => printText != null && printText!.trim().isNotEmpty;
 
   bool get hasPrintImage => printImage != null;
 
@@ -52,10 +51,7 @@ class CartItem {
         _sameImage(printImage, other.printImage);
   }
 
-  CartItem copyWith({
-    String? lineId,
-    int? quantity,
-  }) {
+  CartItem copyWith({String? lineId, int? quantity}) {
     return CartItem(
       lineId: lineId ?? this.lineId,
       productId: productId,
@@ -72,8 +68,7 @@ class CartItem {
     );
   }
 
-  static String _normalized(String? text) =>
-      (text ?? '').trim();
+  static String _normalized(String? text) => (text ?? '').trim();
 
   static bool _sameImage(Uint8List? a, Uint8List? b) {
     if (a == null || b == null) return a == b;

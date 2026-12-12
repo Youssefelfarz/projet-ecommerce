@@ -18,19 +18,11 @@ void main() {
     productA = products.produits[0];
     productB = products.produits[1];
 
-    products.updateProduct(
-      productA.id,
-      {'stock': 5},
-    );
+    products.updateProduct(productA.id, {'stock': 5});
 
-    products.updateProduct(
-      productB.id,
-      {'stock': 10},
-    );
+    products.updateProduct(productB.id, {'stock': 10});
 
-    orders = OrderController(
-      productController: products,
-    );
+    orders = OrderController(productController: products);
   });
 
   tearDown(() {
@@ -42,11 +34,7 @@ void main() {
     return products.getProductById(produit.id)!.stock;
   }
 
-  CartItem article(
-    Produit produit, {
-    int quantity = 1,
-    String? text,
-  }) {
+  CartItem article(Produit produit, {int quantity = 1, String? text}) {
     return CartItem(
       productId: produit.id.toString(),
       productName: produit.nom,
@@ -55,9 +43,7 @@ void main() {
       color: produit.availableColors.isEmpty
           ? null
           : produit.availableColors.first,
-      size: produit.tailles.isEmpty
-          ? null
-          : produit.tailles.first,
+      size: produit.tailles.isEmpty ? null : produit.tailles.first,
       quantity: quantity,
       printText: text,
     );
@@ -74,59 +60,32 @@ void main() {
   }
 
   test('Cancellation restores stock', () {
-    final order = placeOrder([
-      article(productA, quantity: 3),
-    ]);
+    final order = placeOrder([article(productA, quantity: 3)]);
 
     expect(stock(productA), 2);
 
-    expect(
-      orders.updateStatus(
-        order.id,
-        OrderStatus.cancelled,
-      ),
-      true,
-    );
+    expect(orders.updateStatus(order.id, OrderStatus.cancelled), true);
 
     expect(stock(productA), 5);
     expect(orders.cancelledOrders, 1);
   });
 
   test('Repeated cancellation does not restore stock twice', () {
-    final order = placeOrder([
-      article(productA, quantity: 2),
-    ]);
+    final order = placeOrder([article(productA, quantity: 2)]);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.cancelled,
-    );
+    orders.updateStatus(order.id, OrderStatus.cancelled);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.cancelled,
-    );
+    orders.updateStatus(order.id, OrderStatus.cancelled);
 
     expect(stock(productA), 5);
   });
 
   test('Cancelled order cannot be reactivated', () {
-    final order = placeOrder([
-      article(productA, quantity: 2),
-    ]);
+    final order = placeOrder([article(productA, quantity: 2)]);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.cancelled,
-    );
+    orders.updateStatus(order.id, OrderStatus.cancelled);
 
-    expect(
-      orders.updateStatus(
-        order.id,
-        OrderStatus.pending,
-      ),
-      false,
-    );
+    expect(orders.updateStatus(order.id, OrderStatus.pending), false);
 
     expect(stock(productA), 5);
     expect(orders.cancelledOrders, 1);
@@ -141,10 +100,7 @@ void main() {
     expect(stock(productA), 3);
     expect(stock(productB), 6);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.cancelled,
-    );
+    orders.updateStatus(order.id, OrderStatus.cancelled);
 
     expect(stock(productA), 5);
     expect(stock(productB), 10);
@@ -152,106 +108,53 @@ void main() {
 
   test('Cancellation restores personalized configurations', () {
     final order = placeOrder([
-      article(
-        productA,
-        quantity: 2,
-        text: 'Hello',
-      ),
-      article(
-        productA,
-        quantity: 3,
-        text: 'Memories',
-      ),
+      article(productA, quantity: 2, text: 'Hello'),
+      article(productA, quantity: 3, text: 'Memories'),
     ]);
 
     expect(stock(productA), 0);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.cancelled,
-    );
+    orders.updateStatus(order.id, OrderStatus.cancelled);
 
     expect(stock(productA), 5);
   });
 
   test('Sold out product becomes available after cancellation', () {
-    final order = placeOrder([
-      article(productA, quantity: 5),
-    ]);
+    final order = placeOrder([article(productA, quantity: 5)]);
 
-    expect(
-      products.getProductById(productA.id)!.isAvailable,
-      false,
-    );
+    expect(products.getProductById(productA.id)!.isAvailable, false);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.cancelled,
-    );
+    orders.updateStatus(order.id, OrderStatus.cancelled);
 
-    expect(
-      products.getProductById(productA.id)!.isAvailable,
-      true,
-    );
+    expect(products.getProductById(productA.id)!.isAvailable, true);
   });
 
   test('Normal status changes do not modify stock', () {
-    final order = placeOrder([
-      article(productA, quantity: 2),
-    ]);
+    final order = placeOrder([article(productA, quantity: 2)]);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.preparing,
-    );
+    orders.updateStatus(order.id, OrderStatus.preparing);
 
     expect(stock(productA), 3);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.shipped,
-    );
+    orders.updateStatus(order.id, OrderStatus.shipped);
 
     expect(stock(productA), 3);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.delivered,
-    );
+    orders.updateStatus(order.id, OrderStatus.delivered);
 
     expect(stock(productA), 3);
   });
 
   test('Delivered and shipped orders cannot be cancelled', () {
-    final order = placeOrder([
-      article(productA, quantity: 2),
-    ]);
+    final order = placeOrder([article(productA, quantity: 2)]);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.shipped,
-    );
+    orders.updateStatus(order.id, OrderStatus.shipped);
 
-    expect(
-      orders.updateStatus(
-        order.id,
-        OrderStatus.cancelled,
-      ),
-      false,
-    );
+    expect(orders.updateStatus(order.id, OrderStatus.cancelled), false);
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.delivered,
-    );
+    orders.updateStatus(order.id, OrderStatus.delivered);
 
-    expect(
-      orders.updateStatus(
-        order.id,
-        OrderStatus.cancelled,
-      ),
-      false,
-    );
+    expect(orders.updateStatus(order.id, OrderStatus.cancelled), false);
 
     expect(stock(productA), 3);
   });
@@ -264,42 +167,22 @@ void main() {
 
     products.deleteProduct(productA.id);
 
-    expect(
-      orders.updateStatus(
-        order.id,
-        OrderStatus.cancelled,
-      ),
-      true,
-    );
+    expect(orders.updateStatus(order.id, OrderStatus.cancelled), true);
 
-    expect(
-      products.getProductById(productA.id),
-      isNull,
-    );
+    expect(products.getProductById(productA.id), isNull);
 
     expect(stock(productB), 10);
   });
 
   test('Disabled product remains disabled after restoration', () {
-    final order = placeOrder([
-      article(productA, quantity: 2),
-    ]);
+    final order = placeOrder([article(productA, quantity: 2)]);
 
-    products.updateProduct(
-      productA.id,
-      {'disponible': false},
-    );
+    products.updateProduct(productA.id, {'disponible': false});
 
-    orders.updateStatus(
-      order.id,
-      OrderStatus.cancelled,
-    );
+    orders.updateStatus(order.id, OrderStatus.cancelled);
 
     expect(stock(productA), 5);
 
-    expect(
-      products.getProductById(productA.id)!.isAvailable,
-      false,
-    );
+    expect(products.getProductById(productA.id)!.isAvailable, false);
   });
 }

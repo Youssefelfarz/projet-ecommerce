@@ -16,9 +16,7 @@ class CartButton extends StatelessWidget {
           tooltip: 'Mon panier',
           icon: Badge(
             isLabelVisible: cart.unitCount > 0,
-            label: Text(
-              cart.unitCount > 99 ? '99+' : '${cart.unitCount}',
-            ),
+            label: Text(cart.unitCount > 99 ? '99+' : '${cart.unitCount}'),
             child: const Icon(Icons.shopping_cart_outlined),
           ),
           onPressed: () {

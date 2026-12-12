@@ -17,12 +17,7 @@ List<Produit> createInitialCatalogue() {
       disponible: true,
       coupe: coupe,
       matiere: 'Coton',
-      couleurs: const [
-        'Noir',
-        'Lavande',
-        'Vert sauge',
-        'Rose poudré',
-      ],
+      couleurs: const ['Noir', 'Lavande', 'Vert sauge', 'Rose poudré'],
       tailles: const ['S', 'M', 'L', 'XL'],
     );
   }
@@ -70,21 +65,9 @@ List<Produit> createInitialCatalogue() {
     tshirt('Ajusté', 'T-shirt_ajuste.png', 99),
 
     for (final entry in colorFiles.entries)
-      accessoire(
-        'Mugs',
-        entry.key,
-        'Mug_${entry.value}.webp',
-        49,
-        'Verre',
-      ),
+      accessoire('Mugs', entry.key, 'Mug_${entry.value}.webp', 49, 'Verre'),
 
     for (final entry in colorFiles.entries)
-      accessoire(
-        'Sacs',
-        entry.key,
-        'Sac_${entry.value}.webp',
-        149,
-        'Toile',
-      ),
+      accessoire('Sacs', entry.key, 'Sac_${entry.value}.webp', 149, 'Toile'),
   ];
 }

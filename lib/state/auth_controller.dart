@@ -46,9 +46,7 @@ class AuthController extends ChangeNotifier {
   }
 
   bool _validEmail(String email) {
-    return RegExp(
-      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-    ).hasMatch(email);
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
   }
 
   AppUser? _findByEmail(String email) {
@@ -79,15 +77,11 @@ class AuthController extends ChangeNotifier {
     }
 
     if (password.length < 6) {
-      throw ArgumentError(
-        'Password must contain at least 6 characters.',
-      );
+      throw ArgumentError('Password must contain at least 6 characters.');
     }
 
     if (_findByEmail(normalizedEmail) != null) {
-      throw ArgumentError(
-        'An account already exists with this email.',
-      );
+      throw ArgumentError('An account already exists with this email.');
     }
 
     final user = AppUser(
@@ -103,10 +97,7 @@ class AuthController extends ChangeNotifier {
     return user;
   }
 
-  bool login({
-    required String email,
-    required String password,
-  }) {
+  bool login({required String email, required String password}) {
     if (_currentUser != null) return false;
 
     final user = _findByEmail(email);
@@ -135,32 +126,23 @@ class AuthController extends ChangeNotifier {
     final current = _currentUser;
 
     if (current == null) {
-      throw ArgumentError(
-        'Aucun utilisateur connecté.',
-      );
+      throw ArgumentError('Aucun utilisateur connecté.');
     }
 
     final normalizedEmail = _normalizeEmail(email);
 
     if (nom.trim().isEmpty) {
-      throw ArgumentError(
-        'Veuillez saisir votre nom.',
-      );
+      throw ArgumentError('Veuillez saisir votre nom.');
     }
 
     if (!_validEmail(normalizedEmail)) {
-      throw ArgumentError(
-        'Adresse email invalide.',
-      );
+      throw ArgumentError('Adresse email invalide.');
     }
 
     final existing = _findByEmail(normalizedEmail);
 
-    if (existing != null &&
-        existing.id != current.id) {
-      throw ArgumentError(
-        'Cette adresse email est déjà utilisée.',
-      );
+    if (existing != null && existing.id != current.id) {
+      throw ArgumentError('Cette adresse email est déjà utilisée.');
     }
 
     final updated = current.copyWith(
@@ -170,9 +152,7 @@ class AuthController extends ChangeNotifier {
       adresse: adresse.trim(),
     );
 
-    final index = _users.indexWhere(
-      (user) => user.id == current.id,
-    );
+    final index = _users.indexWhere((user) => user.id == current.id);
 
     _users[index] = updated;
     _currentUser = updated;
