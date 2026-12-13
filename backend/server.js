@@ -11,6 +11,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/produits', require('./routes/produitRoutes'));
 app.use('/api/profil', require('./routes/profilRoutes'));
 app.use('/api/admin/produits', require('./routes/adminProduitRoutes'));app.use('/api/commandes', require('./routes/commandeRoutes'));
+app.use('/api/admin/commandes', require('./routes/adminCommandeRoutes'));
 
 app.get('/api/health', (req, res) => {
     res.json({
