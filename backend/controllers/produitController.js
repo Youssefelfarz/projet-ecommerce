@@ -95,3 +95,5 @@ exports.getProduit = async (req, res) => {
         });
     }
 };
+exports.SELECT_PRODUITS = SELECT_PRODUITS;
+exports.formatProduit = formatProduit;

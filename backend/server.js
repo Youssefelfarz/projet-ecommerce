@@ -10,6 +10,7 @@ app.use(express.json());
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/produits', require('./routes/produitRoutes'));
 app.use('/api/profil', require('./routes/profilRoutes'));
+app.use('/api/admin/produits', require('./routes/adminProduitRoutes'));
 
 app.get('/api/health', (req, res) => {
     res.json({

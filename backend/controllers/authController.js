@@ -41,10 +41,10 @@ exports.register = async (req, res) => {
         });
     }
 
-    if (motDePasse.length < 8 || motDePasse.length > 72) {
+        if (motDePasse.length < 6 || motDePasse.length > 72) {
         return res.status(400).json({
             success: false,
-            message: 'Le mot de passe doit contenir entre 8 et 72 caracteres'
+            message: 'Le mot de passe doit contenir entre 6 et 72 caracteres'
         });
     }
 
