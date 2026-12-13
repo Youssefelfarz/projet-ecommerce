@@ -145,3 +145,11 @@ exports.login = async (req, res) => {
         });
     }
 };
+exports.me = (req, res) => {
+    res.json({
+        success: true,
+        data: {
+            user: formatUser(req.user)
+        }
+    });
+};
