@@ -77,15 +77,15 @@ class ShopOrder {
       color: item.color,
       imageAsset: item.imageAsset,
 
-      productImage: item.productImage == null
+          productImage: item.productImage == null
           ? null
-          : Uint8List.fromList(item.productImage!).asUnmodifiableView(),
+          : Uint8List.fromList(item.productImage!),
 
       printText: item.printText,
 
-      printImage: item.printImage == null
+          printImage: item.printImage == null
           ? null
-          : Uint8List.fromList(item.printImage!).asUnmodifiableView(),
+          : Uint8List.fromList(item.printImage!),
 
       quantity: item.quantity,
     );
