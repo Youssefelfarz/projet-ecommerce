@@ -127,6 +127,33 @@ class OrderController extends ChangeNotifier {
     notifyListeners();
   }
 
+    Future<void> updateStatusRemote(String id, String newStatus) async {
+    final data = await ApiClient.instance.patch(
+      '/api/admin/commandes/$id/statut',
+      body: {'statut': newStatus},
+    );
+
+    final updated = await orderFromJson(
+      data['commande'] as Map<String, dynamic>,
+    );
+
+    final index = _orders.indexWhere((order) => order.id == id);
+
+    if (index == -1) {
+      _orders.insert(0, updated);
+    } else {
+      _orders[index] = updated;
+    }
+
+    notifyListeners();
+
+    try {
+      await _products?.loadFromServer();
+    } catch (_) {
+      return;
+    }
+  }
+
   ShopOrder placeOrder({
     String? userId,
     required String client,
