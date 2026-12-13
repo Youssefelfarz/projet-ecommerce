@@ -13,6 +13,7 @@ app.use('/api/produits', require('./routes/produitRoutes'));
 app.use('/api/profil', require('./routes/profilRoutes'));
 app.use('/api/admin/produits', require('./routes/adminProduitRoutes'));app.use('/api/commandes', require('./routes/commandeRoutes'));
 app.use('/api/admin/commandes', require('./routes/adminCommandeRoutes'));
+app.use('/api/admin/dashboard', require('./routes/dashboardRoutes'));
 app.use(
     '/uploads',
     express.static(path.join(__dirname, 'uploads'), {
