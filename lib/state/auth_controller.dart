@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../services/api_client.dart';
+import '../services/api_mappers.dart';
+
 import '../models/app_user.dart';
 
 class AuthController extends ChangeNotifier {
@@ -166,5 +169,57 @@ class AuthController extends ChangeNotifier {
     _currentUser = null;
 
     notifyListeners();
+  }
+    Future<void> loginRemote({
+    required String email,
+    required String password,
+  }) async {
+    final data = await ApiClient.instance.post(
+      '/api/auth/login',
+      body: {'email': email.trim(), 'motDePasse': password},
+    );
+
+    ApiClient.instance.setToken(data['token'] as String);
+
+    _currentUser = userFromJson(data['user'] as Map<String, dynamic>);
+
+    notifyListeners();
+  }
+
+  Future<void> registerRemote({
+    required String nom,
+    required String email,
+    required String password,
+  }) async {
+    await ApiClient.instance.post(
+      '/api/auth/register',
+      body: {'nom': nom.trim(), 'email': email.trim(), 'motDePasse': password},
+    );
+  }
+
+  Future<void> updateProfileRemote({
+    required String nom,
+    required String email,
+    required String telephone,
+    required String adresse,
+  }) async {
+    final data = await ApiClient.instance.put(
+      '/api/profil',
+      body: {
+        'nom': nom.trim(),
+        'email': email.trim(),
+        'telephone': telephone.trim(),
+        'adresse': adresse.trim(),
+      },
+    );
+
+    _currentUser = userFromJson(data['user'] as Map<String, dynamic>);
+
+    notifyListeners();
+  }
+
+  void logoutRemote() {
+    ApiClient.instance.setToken(null);
+    logout();
   }
 }

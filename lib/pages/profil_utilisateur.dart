@@ -1,6 +1,7 @@
 import 'historique_commandes.dart';
 import '../widgets/logout_button.dart';
 import '../state/auth_controller.dart';
+import '../services/api_client.dart';
 
 import 'package:flutter/material.dart';
 
@@ -37,14 +38,16 @@ class _ProfilUtilisateur extends State<ProfilUtilisateur> {
     }
   }
 
-  void enregistrerProfil() {
+    Future<void> enregistrerProfil() async {
     try {
-      _auth.updateProfile(
+      await _auth.updateProfileRemote(
         nom: nomController.text,
         email: emailController.text,
         telephone: telephoneController.text,
         adresse: adresseController.text,
       );
+
+      if (!mounted) return;
 
       setState(() {
         modification = false;
@@ -53,9 +56,12 @@ class _ProfilUtilisateur extends State<ProfilUtilisateur> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Profil mis à jour avec succès !')),
       );
-    } on ArgumentError catch (error) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('${error.message}')));
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 

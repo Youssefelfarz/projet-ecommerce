@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../state/auth_controller.dart';
 import 'signup.dart';
 import 'forgot_password.dart';
+import '../../services/api_client.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -15,20 +16,22 @@ class _LoginPageState extends State<LoginPage> {
   final emailController = TextEditingController();
   final passController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  void _login() {
+    Future<void> _login() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    final success = AuthController.instance.login(
-      email: emailController.text,
-      password: passController.text,
-    );
-
-    if (!success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Incorrect email or password.')),
+    try {
+      await AuthController.instance.loginRemote(
+        email: emailController.text,
+        password: passController.text,
       );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
