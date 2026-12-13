@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const DUMMY_HASH = bcrypt.hashSync('mot-de-passe-factice', 10);
 
 function formatUser(row) {
     return {
@@ -91,6 +92,52 @@ exports.register = async (req, res) => {
             });
         }
 
+        console.error(error.message);
+        res.status(500).json({
+            success: false,
+            message: 'Erreur du serveur'
+        });
+    }
+};
+exports.login = async (req, res) => {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const motDePasse = String(req.body.motDePasse || '');
+
+    if (!email || !motDePasse) {
+        return res.status(400).json({
+            success: false,
+            message: 'Email et mot de passe obligatoires'
+        });
+    }
+
+    try {
+        const result = await pool.query(
+            `SELECT id, nom, email, role, telephone, adresse,
+                    mot_de_passe_hash
+             FROM utilisateurs
+             WHERE email = $1`,
+            [email]
+        );
+
+        const user = result.rows[0];
+        const hash = user ? user.mot_de_passe_hash : DUMMY_HASH;
+        const valide = await bcrypt.compare(motDePasse, hash);
+
+        if (!user || !valide) {
+            return res.status(401).json({
+                success: false,
+                message: 'Email ou mot de passe incorrect'
+            });
+        }
+
+        res.json({
+            success: true,
+            data: {
+                token: createToken(user),
+                user: formatUser(user)
+            }
+        });
+    } catch (error) {
         console.error(error.message);
         res.status(500).json({
             success: false,
