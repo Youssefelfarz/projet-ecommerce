@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../state/auth_controller.dart';
+import '../../services/api_client.dart';
 
 class Signup extends StatefulWidget {
   const Signup({super.key});
@@ -16,26 +17,31 @@ class _SignupState extends State<Signup> {
   final confirmPassController = TextEditingController();
 
   final _formKey = GlobalKey<FormState>();
-  void _register() {
+    Future<void> _register() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
     try {
-      AuthController.instance.register(
+      await AuthController.instance.registerRemote(
         nom: nameController.text,
         email: emailController.text,
         password: passController.text,
       );
+
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Account created successfully!')),
       );
 
       Navigator.pop(context);
-    } on ArgumentError catch (error) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('${error.message}')));
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 

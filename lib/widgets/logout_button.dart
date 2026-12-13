@@ -49,7 +49,7 @@ class LogoutButton extends StatelessWidget {
     Navigator.of(context).popUntil((route) => route.isFirst);
 
     // AuthGate automatically displays LoginPage.
-    AuthController.instance.logout();
+     AuthController.instance.logoutRemote();
   }
 
   @override

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../../services/api_client.dart';
 import 'detail_commande.dart';
 import 'form_product.dart' show aubergine;
 import '../../models/shop_order.dart';
@@ -17,6 +17,11 @@ class ListeCommandes extends StatefulWidget {
 class _ListeCommandesState extends State<ListeCommandes> {
   OrderController get _controller =>
       widget.controller ?? OrderController.instance;
+  @override
+  void initState() {
+    super.initState();
+    _controller.loadFromServer(admin: true).catchError((_) {});
+  }
 
   static const List<String> _filtres = ['Toutes', ...OrderStatus.values];
 
@@ -38,18 +43,24 @@ class _ListeCommandesState extends State<ListeCommandes> {
 
     if (maj == null || !mounted) return;
 
-    final updated = _controller.updateStatus(
-      commande.id,
-      maj['statut'] as String,
-    );
+    try {
+      await _controller.updateStatusRemote(
+        commande.id,
+        maj['statut'] as String,
+      );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          updated ? 'Statut mis à jour' : 'Impossible de modifier le statut',
-        ),
-      ),
-    );
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Statut mis à jour')));
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   Widget _carte(ShopOrder c) {

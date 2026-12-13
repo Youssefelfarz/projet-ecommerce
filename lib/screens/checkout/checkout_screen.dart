@@ -5,6 +5,7 @@ import 'package:projet_ecommerce/state/cart_controller.dart';
 import 'package:projet_ecommerce/state/order_controller.dart';
 import 'package:projet_ecommerce/theme/shop_theme.dart';
 import 'package:projet_ecommerce/state/auth_controller.dart';
+import 'package:projet_ecommerce/services/api_client.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final CartController controller;
@@ -27,6 +28,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _addressController = TextEditingController();
 
   ShopOrder? _confirmedOrder;
+  bool _submitting = false;
 
   CartController get _cart => widget.controller;
   OrderController get _orders =>
@@ -70,8 +72,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return null;
   }
 
-  void _confirmOrder() {
-    if (_confirmedOrder != null || _cart.isEmpty) {
+  Future<void> _confirmOrder() async {
+    if (_submitting || _confirmedOrder != null || _cart.isEmpty) {
       return;
     }
 
@@ -93,22 +95,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     FocusScope.of(context).unfocus();
 
-    try {
-      final order = _orders.placeOrder(
-        userId: user.id,
+    setState(() => _submitting = true);
 
+    try {
+      final order = await _orders.placeOrderRemote(
         client: _nameController.text,
         telephone: _phoneController.text,
         adresse: _addressController.text,
         items: _cart.items,
       );
 
+      if (!mounted) return;
+
       setState(() => _confirmedOrder = order);
 
       _cart.clear();
-    } on ArgumentError catch (error) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('${error.message}')));
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
     }
   }
 

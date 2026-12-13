@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:projet_ecommerce/models/cart_item.dart';
 import 'package:projet_ecommerce/models/shop_order.dart';
 import 'package:projet_ecommerce/state/product_controller.dart';
+import 'package:projet_ecommerce/services/api_client.dart';
+import 'package:projet_ecommerce/services/api_mappers.dart';
 
 class OrderController extends ChangeNotifier {
   OrderController({ProductController? productController})
@@ -51,6 +53,105 @@ class OrderController extends ChangeNotifier {
     return _orders
         .where((order) => !order.isCancelled)
         .fold(0, (sum, order) => sum + order.unitCount);
+  }
+
+  Future<void> loadFromServer({required bool admin}) async {
+    final chemin = admin ? '/api/admin/commandes' : '/api/commandes';
+    final data = await ApiClient.instance.get(chemin);
+
+    final lignes = (data['commandes'] as List).cast<Map<String, dynamic>>();
+    final chargees = await Future.wait(lignes.map(orderFromJson));
+
+    _orders
+      ..clear()
+      ..addAll(chargees);
+
+    notifyListeners();
+  }
+
+  Future<ShopOrder> placeOrderRemote({
+    required String client,
+    required String telephone,
+    required String adresse,
+    required List<CartItem> items,
+  }) async {
+    final lignes = <Map<String, dynamic>>[];
+
+    for (final item in items) {
+      String? printImage;
+
+      if (item.printImage != null) {
+        printImage = await ApiClient.instance.uploadImage(
+          '/api/uploads/personnalisation',
+          item.printImage!,
+        );
+      }
+
+      lignes.add({
+        'productId': item.productId,
+        'quantity': item.quantity,
+        'color': item.color,
+        'size': item.size,
+        'printText': item.printText,
+        'printImage': printImage,
+      });
+    }
+
+    final data = await ApiClient.instance.post(
+      '/api/commandes',
+      body: {
+        'client': client.trim(),
+        'telephone': telephone.trim(),
+        'adresse': adresse.trim(),
+        'items': lignes,
+      },
+    );
+
+    final order = await orderFromJson(data['commande'] as Map<String, dynamic>);
+
+    _orders.insert(0, order);
+
+    notifyListeners();
+
+    try {
+      await _products?.loadFromServer();
+    } catch (_) {
+      return order;
+    }
+
+    return order;
+  }
+
+  void clearForLogout() {
+    _orders.clear();
+    notifyListeners();
+  }
+
+    Future<void> updateStatusRemote(String id, String newStatus) async {
+    final data = await ApiClient.instance.patch(
+      '/api/admin/commandes/$id/statut',
+      body: {'statut': newStatus},
+    );
+
+    final updated = await orderFromJson(
+      data['commande'] as Map<String, dynamic>,
+    );
+
+    final index = _orders.indexWhere((order) => order.id == id);
+
+    if (index == -1) {
+      _orders.insert(0, updated);
+    } else {
+      _orders[index] = updated;
+    }
+
+    notifyListeners();
+
+    try {
+      await _products?.loadFromServer();
+    } catch (_) {
+      return;
+    }
   }
 
   ShopOrder placeOrder({
