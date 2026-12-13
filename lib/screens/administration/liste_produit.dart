@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'dart:typed_data';
-
+import 'package:projet_ecommerce/services/api_client.dart';
 import 'add_product.dart';
 import 'update_product.dart';
 import 'form_product.dart' show aubergine, couleursProduit;
@@ -43,9 +43,10 @@ class _ListeProduitsState extends State<ListeProduits> {
     if (data == null || !mounted) return;
 
     try {
-      _controller.addProduct(data);
-    } on ArgumentError catch (error) {
-      _afficherErreur('${error.message}');
+      await _controller.addProductRemote(data);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      _afficherErreur(error.message);
     }
   }
 
@@ -57,18 +58,15 @@ class _ListeProduitsState extends State<ListeProduits> {
 
     if (data == null || !mounted) return;
 
-    try {
-      final updated = _controller.updateProduct(produit['id'] as int, data);
-
-      if (!updated) {
-        _afficherErreur('Produit introuvable');
-      }
-    } on ArgumentError catch (error) {
-      _afficherErreur('${error.message}');
+        try {
+      await _controller.updateProductRemote(produit['id'] as int, data);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      _afficherErreur(error.message);
     }
   }
 
-  Future<void> _supprimer(Map<String, dynamic> produit) async {
+    Future<void> _supprimer(Map<String, dynamic> produit) async {
     final confirme = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -89,10 +87,11 @@ class _ListeProduitsState extends State<ListeProduits> {
 
     if (confirme != true || !mounted) return;
 
-    final deleted = _controller.deleteProduct(produit['id'] as int);
-
-    if (!deleted) {
-      _afficherErreur('Produit introuvable');
+    try {
+      await _controller.deleteProductRemote(produit['id'] as int);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      _afficherErreur(error.message);
     }
   }
 

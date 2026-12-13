@@ -88,6 +88,55 @@ class ProductController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<Map<String, dynamic>> _bodyFromForm(Map<String, dynamic> data) async {
+    String? imageAsset = data['imageAsset'] as String?;
+    final bytes = data['image'] as Uint8List?;
+
+    if (bytes != null) {
+      imageAsset = await ApiClient.instance.uploadImage(
+        '/api/uploads/produit',
+        bytes,
+      );
+    }
+
+    return {
+      'nom': data['nom'],
+      'categorie': data['categorie'],
+      'description': data['description'],
+      'prix': data['prix'],
+      'stock': data['stock'],
+      'disponible': data['disponible'],
+      'matiere': data['matiere'],
+      'coupe': data['coupe'],
+      'couleur': data['couleur'],
+      'couleurs': data['couleurs'],
+      'tailles': data['tailles'],
+      'imageAsset': imageAsset,
+    };
+  }
+
+  Future<void> addProductRemote(Map<String, dynamic> data) async {
+    final body = await _bodyFromForm(data);
+
+    await ApiClient.instance.post('/api/admin/produits', body: body);
+
+    await loadFromServer();
+  }
+
+  Future<void> updateProductRemote(int id, Map<String, dynamic> data) async {
+    final body = await _bodyFromForm(data);
+
+    await ApiClient.instance.put('/api/admin/produits/$id', body: body);
+
+    await loadFromServer();
+  }
+
+  Future<void> deleteProductRemote(int id) async {
+    await ApiClient.instance.delete('/api/admin/produits/$id');
+
+    await loadFromServer();
+  }
+
   Produit addProduct(Map<String, dynamic> data) {
     final produit = Produit.fromMap(data, id: _nextId);
 
