@@ -220,3 +220,184 @@ exports.createProduit = async (req, res) => {
         client.release();
     }
 };
+async function resoudreReferences(client, value) {
+    const categorie = await client.query(
+        'SELECT id FROM categories WHERE nom = $1',
+        [value.categorie]
+    );
+
+    if (categorie.rows.length === 0) {
+        return { error: 'Categorie inconnue' };
+    }
+
+    const couleurIds = await trouverIdsCouleurs(client, value.couleurs);
+    const tailleIds = await trouverIdsTailles(client, value.tailles);
+
+    if (!couleurIds || !tailleIds) {
+        return { error: 'Couleur ou taille inconnue' };
+    }
+
+    return {
+        categorieId: categorie.rows[0].id,
+        couleurIds,
+        tailleIds
+    };
+}
+
+function lireIdProduit(req) {
+    const id = Number(req.params.id);
+    return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+exports.updateProduit = async (req, res) => {
+    const id = lireIdProduit(req);
+
+    if (!id) {
+        return res.status(400).json({
+            success: false,
+            message: 'Identifiant invalide'
+        });
+    }
+
+    const { error, value } = validerProduit(req.body);
+
+    if (error) {
+        return res.status(400).json({
+            success: false,
+            message: error
+        });
+    }
+
+    const client = await pool.connect();
+
+    try {
+        await client.query('BEGIN');
+
+        const verrou = await client.query(
+            'SELECT id FROM produits WHERE id = $1 FOR UPDATE',
+            [id]
+        );
+
+        if (verrou.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({
+                success: false,
+                message: 'Produit introuvable'
+            });
+        }
+
+        const references = await resoudreReferences(client, value);
+
+        if (references.error) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({
+                success: false,
+                message: references.error
+            });
+        }
+
+        await client.query(
+            `UPDATE produits
+             SET categorie_id = $1, nom = $2, description = $3,
+                 prix = $4, stock = $5, disponible = $6,
+                 image = $7, matiere = $8, coupe = $9
+             WHERE id = $10`,
+            [
+                references.categorieId,
+                value.nom,
+                value.description,
+                value.prix,
+                value.stock,
+                value.disponible,
+                value.image,
+                value.matiere,
+                value.coupe,
+                id
+            ]
+        );
+
+        await client.query(
+            'DELETE FROM produit_couleurs WHERE produit_id = $1',
+            [id]
+        );
+        await client.query(
+            'DELETE FROM produit_tailles WHERE produit_id = $1',
+            [id]
+        );
+
+        await client.query(
+            `INSERT INTO produit_couleurs (produit_id, couleur_id)
+             SELECT $1, UNNEST($2::int[])`,
+            [id, references.couleurIds]
+        );
+
+        if (references.tailleIds.length > 0) {
+            await client.query(
+                `INSERT INTO produit_tailles (produit_id, taille_id)
+                 SELECT $1, UNNEST($2::int[])`,
+                [id, references.tailleIds]
+            );
+        }
+
+        const resultat = await client.query(
+            `${SELECT_PRODUITS} WHERE p.id = $1`,
+            [id]
+        );
+
+        await client.query('COMMIT');
+
+        res.json({
+            success: true,
+            data: {
+                produit: formatProduit(resultat.rows[0])
+            }
+        });
+    } catch (erreur) {
+        await client.query('ROLLBACK');
+        console.error(erreur.message);
+        res.status(500).json({
+            success: false,
+            message: 'Erreur du serveur'
+        });
+    } finally {
+        client.release();
+    }
+};
+
+exports.deleteProduit = async (req, res) => {
+    const id = lireIdProduit(req);
+
+    if (!id) {
+        return res.status(400).json({
+            success: false,
+            message: 'Identifiant invalide'
+        });
+    }
+
+    try {
+        const result = await pool.query(
+            'DELETE FROM produits WHERE id = $1 RETURNING id',
+            [id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Produit introuvable'
+            });
+        }
+
+        res.json({
+            success: true,
+            data: {
+                id: result.rows[0].id
+            }
+        });
+    } catch (erreur) {
+        console.error(erreur.message);
+        res.status(500).json({
+            success: false,
+            message: 'Erreur du serveur'
+        });
+    }
+};
