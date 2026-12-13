@@ -58,6 +58,11 @@ function validerProduit(body) {
     if (matiere.erreur || coupe.erreur || image.erreur) {
         return { error: 'Matiere, coupe ou image trop longue' };
     }
+    if (image.texte
+    && (image.texte.includes('..')
+        || !/^(assets\/images\/[\w\-./]+|\/uploads\/produits\/p-[0-9a-f-]{36}\.(png|jpg|webp))$/.test(image.texte))) {
+        return { error: 'Image invalide' };
+    }
 
     let couleurs = listeUnique(body.couleurs);
 

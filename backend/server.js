@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 const pool = require('./config/db');
+const path = require('path');
 
 const app = express();
 
@@ -12,6 +13,18 @@ app.use('/api/produits', require('./routes/produitRoutes'));
 app.use('/api/profil', require('./routes/profilRoutes'));
 app.use('/api/admin/produits', require('./routes/adminProduitRoutes'));app.use('/api/commandes', require('./routes/commandeRoutes'));
 app.use('/api/admin/commandes', require('./routes/adminCommandeRoutes'));
+app.use(
+    '/uploads',
+    express.static(path.join(__dirname, 'uploads'), {
+        index: false,
+        dotfiles: 'deny',
+        setHeaders: (res) => {
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+        }
+    })
+);
+app.use('/api/uploads', require('./routes/uploadRoutes'));
+
 
 app.get('/api/health', (req, res) => {
     res.json({

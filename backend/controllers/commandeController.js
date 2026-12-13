@@ -6,7 +6,7 @@ function lireId(req) {
     return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-function validerCommande(body) {
+function validerCommande(body, utilisateurId) {
     const client = String(body.client || '').trim();
     const telephone = String(body.telephone || '').trim();
     const adresse = String(body.adresse || '').trim();
@@ -53,6 +53,13 @@ function validerCommande(body) {
         if (texte.length > 500 || image.length > 500) {
             return { error: 'Personnalisation trop longue' };
         }
+        const motifImage = new RegExp(
+        `^/uploads/personnalisations/${utilisateurId}-[0-9a-f-]{36}\\.(png|jpg|webp)$`
+        );
+
+        if (image && !motifImage.test(image)) {
+            return { error: 'Image de personnalisation invalide' };
+        }
 
         lignes.push({
             produit_id: produitId,
@@ -75,7 +82,7 @@ exports.createCommande = async (req, res) => {
         });
     }
 
-    const { error, value } = validerCommande(req.body);
+    const { error, value } = validerCommande(req.body, req.user.id);
 
     if (error) {
         return res.status(400).json({
