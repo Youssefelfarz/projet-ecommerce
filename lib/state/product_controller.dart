@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:projet_ecommerce/models/produit.dart';
 import 'package:projet_ecommerce/models/cart_item.dart';
 import 'package:projet_ecommerce/data/product_catalogue.dart';
+import 'package:projet_ecommerce/services/api_client.dart';
+import 'package:projet_ecommerce/services/api_mappers.dart';
 
 class ProductController extends ChangeNotifier {
   ProductController() {
@@ -71,6 +73,19 @@ class ProductController extends ChangeNotifier {
         return matchesCategory && matchesSearch && matchesAvailability;
       }),
     );
+  }
+
+  Future<void> loadFromServer() async {
+    final data = await ApiClient.instance.get('/api/produits');
+
+    final lignes = (data['produits'] as List).cast<Map<String, dynamic>>();
+    final charges = await Future.wait(lignes.map(produitFromJson));
+
+    _produits
+      ..clear()
+      ..addAll(charges);
+
+    notifyListeners();
   }
 
   Produit addProduct(Map<String, dynamic> data) {

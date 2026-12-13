@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../services/api_client.dart';
 import '../services/api_mappers.dart';
-
+import 'product_controller.dart';
 import '../models/app_user.dart';
 
 class AuthController extends ChangeNotifier {
@@ -170,7 +170,7 @@ class AuthController extends ChangeNotifier {
 
     notifyListeners();
   }
-    Future<void> loginRemote({
+      Future<void> loginRemote({
     required String email,
     required String password,
   }) async {
@@ -180,6 +180,13 @@ class AuthController extends ChangeNotifier {
     );
 
     ApiClient.instance.setToken(data['token'] as String);
+
+    try {
+      await ProductController.instance.loadFromServer();
+    } catch (_) {
+      ApiClient.instance.setToken(null);
+      rethrow;
+    }
 
     _currentUser = userFromJson(data['user'] as Map<String, dynamic>);
 
