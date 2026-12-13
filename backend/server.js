@@ -9,6 +9,7 @@ app.use(cors());
 app.use(express.json());
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/produits', require('./routes/produitRoutes'));
+app.use('/api/profil', require('./routes/profilRoutes'));
 
 app.get('/api/health', (req, res) => {
     res.json({

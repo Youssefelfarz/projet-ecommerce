@@ -3,16 +3,7 @@ const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
 const DUMMY_HASH = bcrypt.hashSync('mot-de-passe-factice', 10);
 
-function formatUser(row) {
-    return {
-        id: String(row.id),
-        nom: row.nom,
-        email: row.email,
-        role: row.role,
-        telephone: row.telephone || '',
-        adresse: row.adresse || ''
-    };
-}
+const formatUser = require('../utils/formatUser');
 
 function createToken(user) {
     return jwt.sign(
