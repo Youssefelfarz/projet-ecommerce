@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-
+import 'order_controller.dart';
 import '../services/api_client.dart';
 import '../services/api_mappers.dart';
 import 'product_controller.dart';
@@ -181,14 +181,17 @@ class AuthController extends ChangeNotifier {
 
     ApiClient.instance.setToken(data['token'] as String);
 
+    final user = userFromJson(data['user'] as Map<String, dynamic>);
+
     try {
       await ProductController.instance.loadFromServer();
+      await OrderController.instance.loadFromServer(admin: user.isAdmin);
     } catch (_) {
       ApiClient.instance.setToken(null);
       rethrow;
     }
 
-    _currentUser = userFromJson(data['user'] as Map<String, dynamic>);
+    _currentUser = user;
 
     notifyListeners();
   }
@@ -227,6 +230,7 @@ class AuthController extends ChangeNotifier {
 
   void logoutRemote() {
     ApiClient.instance.setToken(null);
+    OrderController.instance.clearForLogout();
     logout();
   }
 }

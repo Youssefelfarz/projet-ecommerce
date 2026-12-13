@@ -22,6 +22,11 @@ class _HistoriqueCommandes extends State<HistoriqueCommandes> {
       widget.controller ?? OrderController.instance;
 
   final AuthController _auth = AuthController.instance;
+    @override
+  void initState() {
+    super.initState();
+    _controller.loadFromServer(admin: false).catchError((_) {});
+  }
 
   // Retrieve only the connected customer's orders.
   List<ShopOrder> get _commandesClient {
